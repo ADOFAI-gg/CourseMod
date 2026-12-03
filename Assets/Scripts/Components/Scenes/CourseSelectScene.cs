@@ -112,8 +112,7 @@ namespace CourseMod.Components.Scenes {
 			playButton.button.onClick.AddListener(() => {
 				if (!ChosenItem) return;
 
-				CourseTransitionScene.BeginCourse(new CoursePlayer(ChosenItem.Course));
-				CourseTransitionScene.CourseEnteredSceneName = SCENE_NAME;
+				CourseTransitionScene.BeginCourse(new CoursePlayer(ChosenItem.Course), SCENE_NAME);
 			});
 
 			fullCreditsToggleSpoilers.button.onClick.AddListener(FullCreditsPopupSpoilersToggle);
@@ -153,8 +152,7 @@ namespace CourseMod.Components.Scenes {
 
 			void LoadScene()
 			{
-				GameplayPatches.CurrentCoursePlayer?.Dispose();
-				GameplayPatches.CurrentCoursePlayer = null;
+				CourseSession.End();
 
 				SceneManager.LoadScene(GCNS.sceneLevelSelect);
 			}

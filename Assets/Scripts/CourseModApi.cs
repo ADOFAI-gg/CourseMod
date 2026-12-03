@@ -25,7 +25,7 @@ namespace CourseMod {
 
 		/// <summary>The course being played, or null when no course is running.</summary>
 		[CanBeNull]
-		public static CoursePlayer CurrentSession => GameplayPatches.CurrentCoursePlayer;
+		public static CoursePlayer CurrentSession => CourseSession.Current?.Player;
 
 		public static bool IsCourseRunning => CurrentSession != null;
 
@@ -50,8 +50,7 @@ namespace CourseMod {
 		/// <summary>Starts playing <paramref name="course"/>.</summary>
 		/// <param name="returnSceneName">The scene to go back to when the player leaves; level select if null.</param>
 		public static void BeginCourse(Course course, [CanBeNull] string returnSceneName = null) {
-			CourseTransitionScene.BeginCourse(new CoursePlayer(course));
-			CourseTransitionScene.CourseEnteredSceneName = returnSceneName;
+			CourseTransitionScene.BeginCourse(new CoursePlayer(course), returnSceneName);
 		}
 
 		/// <summary>The checksum of the course's levels and settings, stored in every play record.</summary>

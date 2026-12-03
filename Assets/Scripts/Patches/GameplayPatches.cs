@@ -32,10 +32,19 @@ namespace CourseMod.Patches {
 			}
 		}
 
-		public static CoursePlayer CurrentCoursePlayer;
+		[CanBeNull] private static CourseSession Session => CourseSession.Current;
 
-		public static void RequestLevelStart() => PatchStateStore.PauseRequested = false;
-		public static void RequestLevelPause() => PatchStateStore.PauseRequested = true;
+		/// <summary>The running course's player, or null. Use <see cref="CourseModApi.CurrentSession"/> instead.</summary>
+		[CanBeNull]
+		public static CoursePlayer CurrentCoursePlayer => CourseSession.Current?.Player;
+
+		public static void RequestLevelStart() {
+			if (Session != null) Session.PauseRequested = false;
+		}
+
+		public static void RequestLevelPause() {
+			if (Session != null) Session.PauseRequested = true;
+		}
 
 		public static void KillPlayer(string deathReason) {
 			// ignore non-custom level environment
@@ -43,7 +52,8 @@ namespace CourseMod.Patches {
 				return;
 
 			// ignore environments unrelated to course
-			if (CurrentCoursePlayer == null)
+			var session = Session;
+			if (session == null)
 				return;
 
 			var controller = scrController.instance;
@@ -53,34 +63,14 @@ namespace CourseMod.Patches {
 			LogTools.Log("Killed planetary system");
 
 			if (!string.IsNullOrEmpty(deathReason))
-				CourseFailUpdate.DesiredFailText = deathReason;
+				session.DesiredFailText = deathReason;
 		}
 
-		private static class PatchStateStore {
-			public static bool Pause;
-			public static bool PauseRequested;
-
-			public static void Reset() {
-				Pause = PauseRequested = false;
-				
-				EscapeCourse.PreventEscape = false;
-				CourseFailUpdate.DisplayedEndScreen = false;
-				LogTools.Log($"DisplayedEndScreen = false");
-			}
-		}
-
-		// other mods patch this by name; keep the name until a public "session ended" event replaces it
-		// Dependent mods Harmony-patch this by name (use CourseModApi.SessionEnded instead); keep the name, and keep
-		// it from being inlined, or their patches stop firing.
+		// Ends the course session; call CourseSession.End(). Dependent mods Harmony-patch this by name (use
+		// CourseModApi.SessionEnded instead), so keep the name, and keep it from being inlined, or their patches stop
+		// firing.
 		[MethodImpl(MethodImplOptions.NoInlining)]
-		internal static void ResetEverything() {
-			var endedPlayer = CurrentCoursePlayer;
-			CurrentCoursePlayer = null;
-			PatchStateStore.Reset();
-
-			if (endedPlayer != null)
-				CourseModApi.RaiseSessionEnded(endedPlayer);
-		}
+		internal static void ResetEverything() => CourseSession.EndCurrent();
 
 		[HarmonyPatch(typeof(scnGame), "Awake")]
 		public static class SetupGameSceneParameters {
@@ -88,9 +78,11 @@ namespace CourseMod.Patches {
 				var absPath = player.Level.AbsoluteFilePath;
 				
 				LogTools.Log($"Loading level at '{absPath}'");
-				StartLevelAfterTwoFrames.ConsumableAction = callback;
-				CourseFailUpdate.DisplayedEndScreen = false;
-				LogTools.Log($"DisplayedEndScreen = false");
+				var session = Session;
+				if (session != null) {
+					session.OnLevelLoaded = callback;
+					session.DisplayedEndScreen = false;
+				}
 
 				ControllerFail2StateChangeActionOverrider.ExplodeTween?.Kill();
 				scrUIController.instance.HideEndscreenLanterns();
@@ -110,16 +102,16 @@ namespace CourseMod.Patches {
 				scnGame.instance.LoadAndPlayLevel(GCS.customLevelPaths[0]); // the rest are done with patches
 				ADOBase.playerManager.SetAllPlayerResponsive(responsive: true);
 
-				EscapeCourse.PreventEscape = false;
+				if (Session != null) Session.PreventEscape = false;
 			}
 
 			private static void Postfix() {
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session == null)
 					return;
 
-				PatchStateStore.Pause = false;
-				CourseFailUpdate.DisplayedEndScreen = false;
-				LogTools.Log($"DisplayedEndScreen = false");
+				session.Paused = false;
+				session.DisplayedEndScreen = false;
 
 				var settings = ModDataStorage.PlayerSettings;
 				GCS.useNoFail = settings.UseNoFail;
@@ -167,11 +159,11 @@ namespace CourseMod.Patches {
 			private static readonly MethodInfo SkipTarget = AccessTools.Method(typeof(scnGame), "LoadAndPlayLevel");
 
 			private static bool DoThisInstead(scnGame instance, string name) {
-				if (CurrentCoursePlayer != null)
+				// courses load their levels themselves (SetupGameSceneParameters.LoadLevel)
+				if (Session != null)
 					return false;
 
 				return instance.LoadAndPlayLevel(name);
-				// scnGame.instance.LoadAndPlayLevel(GCS.internalLevelName ?? GCS.customLevelPaths[GCS.customLevelIndex]);
 			}
 
 			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) {
@@ -190,7 +182,7 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(PauseMenu), "GenerateButtons")]
 		private static class FixPauseMenuSetup {
 			private static readonly MethodInfo ChangeTarget = AccessTools.Method(typeof(ADOBase), "get_isScnGame");
-			private static bool IsScnGameAndNotCourse() => CurrentCoursePlayer == null && ADOBase.isScnGame;
+			private static bool IsScnGameAndNotCourse() => Session == null && ADOBase.isScnGame;
 
 			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) {
 				foreach (var instruction in instructions) {
@@ -209,12 +201,12 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(scrController), "QuitToMainMenu")]
 		private static class QuitToMainMenu {
 			private static bool Prefix() {
-				if (CurrentCoursePlayer == null)
+				if (Session == null)
 					return true;
 
 				ADOBase.loader.LoadSceneWithTransition(WipeDirection.StartsFromRight, CourseSelectScene.SCENE_NAME);
 
-				ResetEverything();
+				CourseSession.End();
 
 				return false;
 			}
@@ -223,7 +215,7 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(scrUIController), "Awake")]
 		private static class OverrideDifficulty {
 			private static void Postfix() {
-				if (CurrentCoursePlayer == null) return;
+				if (Session == null) return;
 
 				GCS.difficulty = Difficulty.Strict;
 			}
@@ -237,7 +229,7 @@ namespace CourseMod.Patches {
 			private static readonly MethodInfo SkipTarget = AccessTools.Method(typeof(DOVirtual), "DelayedCall");
 
 			private static Tween DoThisInstead(float delay, TweenCallback callback, bool ignoreTimeScale = true) {
-				if (CurrentCoursePlayer != null)
+				if (Session != null)
 					return null;
 
 				return ExplodeTween = DOVirtual.DelayedCall(delay, callback, ignoreTimeScale);
@@ -260,16 +252,17 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(scrPressToStart), "ShowText")]
 		private static class SuppressPressAnyKeyText {
 			private static bool Prefix() {
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session == null)
 					return true;
 
-				StartLevelAfterTwoFrames.CalledFrames = 0;
+				session.FramesSinceLevelStart = 0;
 
 				RevivePlanets();
 
 				PauseControl.SetPaused(scrController.instance,
 					false); // maybe there's a case where controller is disabled?
-				LogTools.Log("CalledFrames has reset!");
+				LogTools.Log("Level start pending");
 				return false;
 			}
 
@@ -291,46 +284,38 @@ namespace CourseMod.Patches {
 
 		[HarmonyPatch(typeof(scrController), "Update")]
 		private static class StartLevelAfterTwoFrames {
-			public static int? CalledFrames;
-			[CanBeNull] public static Action ConsumableAction;
-
 			private static void Postfix(scrController __instance) {
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session?.FramesSinceLevelStart is null)
 					return;
 
-				if (CalledFrames is null)
-					return;
-
-				if (ConsumableAction != null) {
-					ConsumableAction.Invoke();
-					ConsumableAction = null;
+				if (session.OnLevelLoaded is { } onLevelLoaded) {
+					session.OnLevelLoaded = null;
+					onLevelLoaded();
 
 					LogTools.Log("Consumed callback");
 				}
 
-				CalledFrames++;
+				session.FramesSinceLevelStart++;
 
-				if (CalledFrames <= 2)
+				if (session.FramesSinceLevelStart <= 2)
 					return;
 
-				if (PatchStateStore.Pause)
-					return;
-
-				if (PatchStateStore.PauseRequested)
+				if (session.Paused || session.PauseRequested)
 					return;
 
 				LogTools.Log("Begin the level immediately!");
 
 				PauseControl.SetPaused(__instance, false);
 				__instance.levelWasSkipped = true;
-				CourseLevelCompleteUpdate.WonTime = null;
+				session.WonTime = null;
 			}
 		}
 
 		[HarmonyPatch(typeof(scrPlayerManager), "AnyValidInputWasTriggered")]
 		private static class PreventLevelStartUntilCompletingCountdownTransition {
 			private static bool Prefix(ref bool __result) =>
-				__result = CurrentCoursePlayer == null || !PatchStateStore.PauseRequested;
+				__result = Session is not { PauseRequested: true };
 		}
 
 		[HarmonyPatch(typeof(CourseTransitionScene), "Update")]
@@ -345,7 +330,7 @@ namespace CourseMod.Patches {
 
 
 				if (_escapeHeldTime >= 3) {
-					ResetEverything();
+					CourseSession.End();
 					SceneManager.LoadScene(GCNS.sceneLevelSelect);
 					_escapeHeldTime = 0;
 				}
@@ -355,17 +340,15 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(scrPressToStart), "HideText")]
 		private static class RollbackControllerChanges {
 			private static void Postfix() {
-				if (CurrentCoursePlayer == null)
-					return;
-
-				if (!StartLevelAfterTwoFrames.CalledFrames.HasValue)
+				var session = Session;
+				if (session?.FramesSinceLevelStart == null)
 					return;
 
 				var controller = scrController.instance;
 				if (!controller)
 					return;
 
-				StartLevelAfterTwoFrames.CalledFrames = null;
+				session.FramesSinceLevelStart = null;
 				controller.levelWasSkipped = false;
 
 				LogTools.Log("level begin flag reset");
@@ -375,7 +358,8 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(scrMarginTracker), "AddHit")]
 		private static class ConstraintCheckerHook {
 			private static void Postfix(scrMarginTracker __instance, HitMargin hit) {
-				if (CurrentCoursePlayer == null) return;
+				var session = Session;
+				if (session == null) return;
 
 				var payload = new LevelProgressFromPatch {
 					CurrentFloor = __instance.controller.currFloor.seqID,
@@ -383,7 +367,7 @@ namespace CourseMod.Patches {
 					HitMarginsCount = scrMistakesManager.marginTrackers[0].hitMarginsCount,
 				};
 
-				CurrentCoursePlayer.CurrentLevelPlayer.CurrentValue?.Stats.ScoreUpdated.OnNext(payload);
+				session.Player.CurrentLevelPlayer.CurrentValue?.Stats.ScoreUpdated.OnNext(payload);
 			}
 		}
 
@@ -404,107 +388,102 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(scrController), "FailAction")]
 		private static class CourseFailDetector {
 			private static void Postfix() {
-				if (CurrentCoursePlayer is not { Failed: false }) return;
+				var player = Session?.Player;
+				if (player is not { Failed: false }) return;
 				if (ControllerStateTracker.FutureState is not (States.Fail or States.Fail2))
 					return;
-				
-				CurrentCoursePlayer.FailFromGameMechanics();
+
+				player.FailFromGameMechanics();
 			}
 		}
 
 		[HarmonyPatch(typeof(scrController), "Fail2_Update")]
 		private static class CourseFailUpdate {
-			public static bool DisplayedEndScreen;
-			public static string DesiredFailText;
-
 			private static bool Prefix(scrController __instance) {
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session == null)
 					return true;
 
-				Update(__instance);
+				Update(session, __instance);
 				return false;
 			}
 
-			public static void Update(scrController controller) {
-				if (!DesiredFailText.IsNullOrEmpty()) {
+			public static void Update(CourseSession session, scrController controller) {
+				if (!session.DesiredFailText.IsNullOrEmpty()) {
 					var targetText = controller.txtTryCalibrating;
 
 					targetText.gameObject.SetActive(true);
-					targetText.text = DesiredFailText;
-					DesiredFailText = null;
+					targetText.text = session.DesiredFailText;
+					session.DesiredFailText = null;
 				}
 
 				if (!ADOBase.playerManager.AnyValidInputWasTriggered() || scrUIController.instance.isWipingToBlack)
 					return;
 
-				ShowEndScreen();
+				ShowEndScreen(session);
 			}
 
-			public static void ShowEndScreen(bool failWithIntent = false) {
-				if (CurrentCoursePlayer == null)
-					return;
-				
-				if (DisplayedEndScreen)
+			public static void ShowEndScreen(CourseSession session, bool failWithIntent = false) {
+				if (session.DisplayedEndScreen)
 					return;
 
 				if (failWithIntent)
-					CurrentCoursePlayer.FailFromPlayerIntent();
+					session.Player.FailFromPlayerIntent();
 
 				Instance?.ShowEndScreen();
-				
-				DisplayedEndScreen = true;
-				LogTools.Log($"DisplayedEndScreen = true");
+
+				session.DisplayedEndScreen = true;
 			}
 		}
 
 		[HarmonyPatch(typeof(scrController), "Update")]
 		private static class CourseFailBackupUpdate {
 			private static void Prefix(scrController __instance) {
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session == null)
 					return;
 
 				if (__instance.currentState != States.Fail)
 					return;
 
-				CourseFailUpdate.Update(__instance);
+				CourseFailUpdate.Update(session, __instance);
 			}
 		}
 
 		[HarmonyPatch(typeof(scrController), "Won_Update")]
 		private static class CourseLevelCompleteUpdate {
-			public static float? WonTime;
-
 			private static bool Prefix() {
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session == null)
 					return true;
 
-				Update();
+				Update(session);
 
 				return false;
 			}
 
-			private static void Update() {
+			private static void Update(CourseSession session) {
 				const float NextLevelAwaitTime = 3;
 
-				WonTime ??= Time.unscaledTime;
-				var secondsSinceWon = Time.unscaledTime - WonTime.Value;
+				session.WonTime ??= Time.unscaledTime;
+				var secondsSinceWon = Time.unscaledTime - session.WonTime.Value;
 				if (secondsSinceWon < 1)
 					return;
 
-				var levelIndex = CurrentCoursePlayer.Index.Value;
-				var maxLevelIndex = CurrentCoursePlayer.LevelPlayers.Length - 1;
+				var coursePlayer = session.Player;
+				var levelIndex = coursePlayer.Index.Value;
+				var maxLevelIndex = coursePlayer.LevelPlayers.Length - 1;
 
 				if (!RDInput.mainPress &&
 				    (secondsSinceWon < NextLevelAwaitTime || levelIndex == maxLevelIndex))
 					return;
 
-				WonTime = float.PositiveInfinity;
-				
-				var currentPlayer = CurrentCoursePlayer.CurrentLevelPlayer.CurrentValue;
+				session.WonTime = float.PositiveInfinity;
+
+				var currentPlayer = coursePlayer.CurrentLevelPlayer.CurrentValue;
 				currentPlayer.Complete();
-				
+
 				LogTools.Log($"Completed level player {currentPlayer.Index}");
-				LogTools.Log($"new check value {currentPlayer.Index == maxLevelIndex} | existing value {CurrentCoursePlayer.IsOnLastLevel.CurrentValue}");
 
 				if (currentPlayer.Index == maxLevelIndex)
 					Instance?.ShowEndScreen();
@@ -515,33 +494,27 @@ namespace CourseMod.Patches {
 
 		[HarmonyPatch(typeof(scnGame), "Update")]
 		private static class EscapeCourse {
-			public static bool PreventEscape;
-			
 			private static void Postfix() {
-				if (CurrentCoursePlayer == null)
-					return;
-
-				if (PreventEscape)
+				var session = Session;
+				if (session == null || session.PreventEscape)
 					return;
 
 				if (Input.GetKeyDown(KeyCode.Escape)) {
 					PauseControl.SetPaused(scrController.instance, true);
-					CourseFailUpdate.ShowEndScreen(true);
+					CourseFailUpdate.ShowEndScreen(session, true);
 				}
 			}
 		}
 
 		[HarmonyPatch(typeof(scrController), "TogglePauseGame")]
 		private static class PauseControl {
-			private static bool Prefix() => CurrentCoursePlayer == null;
+			private static bool Prefix() => Session == null;
 
 			public static void SetPaused(scrController controller, bool pauseState) {
 				controller.paused = pauseState;
 				controller.audioPaused = pauseState;
 				controller.enabled = !pauseState;
-				// Time.timeScale = pauseState ? 0 : 1;
-
-				PatchStateStore.Pause = pauseState;
+				if (Session != null) Session.Paused = pauseState;
 
 				if (!pauseState) return;
 
@@ -557,11 +530,11 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(scrController), "ResetCustomLevel")]
 		private static class CheckRestart {
 			private static bool Prefix(ref IEnumerator __result) {
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session == null)
 					return true;
 
-				if (CurrentCoursePlayer.Index.Value != 0) {
-					// CourseState.ResetProgress();
+				if (session.Player.Index.Value != 0) {
 					Instance?.ProceedToLevel();
 
 					__result = new EmptyEnumerator();
@@ -587,11 +560,12 @@ namespace CourseMod.Patches {
 				if (!__instance.gameworld)
 					return;
 
-				if (CurrentCoursePlayer == null)
+				var session = Session;
+				if (session == null)
 					return;
 
-				CourseLevelCompleteUpdate.WonTime = null;
-				EscapeCourse.PreventEscape = true;
+				session.WonTime = null;
+				session.PreventEscape = true;
 			}
 		}
 

@@ -140,8 +140,9 @@ namespace CourseMod.Components.Scenes {
 
 		private float ContentDisplayTime { get; set; }
 
-		public static string CourseEnteredSceneName = null;
-		private static CoursePlayer _coursePlayer;
+		// the session this scene was opened for; null if the scene was loaded without one
+		[CanBeNull] private CourseSession _session;
+		[CanBeNull] private CoursePlayer _coursePlayer;
 
 		private const string MysteriousLevelCover = "???";
 
@@ -199,18 +200,23 @@ namespace CourseMod.Components.Scenes {
 		private void Awake() {
 			Instance = this;
 
-			_disposables.Add(_coursePlayer.CurrentLevelPlayer
-				.Select(player =>
-					player == null
-						? Observable.Return(1f.ToAccuracyNotation())
-						: player.Level.DisableAccuracyConstraint
-							? Observable.Return("-")
-							: player.Stats.MaxPossibleXAccuracy.Select(constraint => constraint.ToAccuracyNotation()))
-				.Switch().Subscribe(OnAccuracyConstraintUpdate));
-			_disposables.Add(_coursePlayer.ConstraintChecker.DeathConstraint.Subscribe(OnDeathConstraintUpdate));
-			_disposables.Add(_coursePlayer.ConstraintChecker.LifeConstraint.Subscribe(OnLifeConstraintUpdate));
-			_disposables.Add(_coursePlayer.LevelPlayerInitialized.Subscribe(OnLevelInitialized));
-			_disposables.Add(_coursePlayer.CourseEnded.Subscribe(OnCourseEnded));
+			_session = CourseSession.Current;
+			_coursePlayer = _session?.Player;
+
+			if (_coursePlayer != null) {
+				_disposables.Add(_coursePlayer.CurrentLevelPlayer
+					.Select(player =>
+						player == null
+							? Observable.Return(1f.ToAccuracyNotation())
+							: player.Level.DisableAccuracyConstraint
+								? Observable.Return("-")
+								: player.Stats.MaxPossibleXAccuracy.Select(constraint => constraint.ToAccuracyNotation()))
+					.Switch().Subscribe(OnAccuracyConstraintUpdate));
+				_disposables.Add(_coursePlayer.ConstraintChecker.DeathConstraint.Subscribe(OnDeathConstraintUpdate));
+				_disposables.Add(_coursePlayer.ConstraintChecker.LifeConstraint.Subscribe(OnLifeConstraintUpdate));
+				_disposables.Add(_coursePlayer.LevelPlayerInitialized.Subscribe(OnLevelInitialized));
+				_disposables.Add(_coursePlayer.CourseEnded.Subscribe(OnCourseEnded));
+			}
 
 			_chipBackgroundColor = sidebarAccuracyConstraintChipBackground.color;
 			_chipIconColor = sidebarAccuracyConstraintChipIcon.color;
@@ -304,10 +310,16 @@ namespace CourseMod.Components.Scenes {
 
 		private void OnDestroy() {
 			ReleaseTexture();
-			_coursePlayer.Dispose();
 
 			foreach (var disposable in _disposables)
 				disposable.Dispose();
+
+			// the scene went away without the player leaving the course (another scene was loaded over it)
+			if (_session != null && _session == CourseSession.Current)
+				CourseSession.End();
+
+			if (Instance == this)
+				Instance = null;
 		}
 
 		private void ReleaseTexture() {
@@ -917,12 +929,11 @@ namespace CourseMod.Components.Scenes {
 		private void QuitToLastScene() {
 			_leavingScene = true;
 			CloseAllAndProceed(() => {
-				var targetScene = CourseEnteredSceneName ?? GCNS.sceneLevelSelect;
-				CourseEnteredSceneName = null;
+				var targetScene = _session?.ReturnSceneName ?? GCNS.sceneLevelSelect;
 
 				SceneTools.LoadSceneAnimated(() => {
 					// end the course session only now, so vanilla logic doesn't kick in under the wipe
-					GameplayPatches.ResetEverything();
+					CourseSession.End();
 					SceneManager.LoadScene(targetScene);
 				}, null);
 			}, true);
@@ -1068,17 +1079,17 @@ namespace CourseMod.Components.Scenes {
 
 		// ---
 
-		public static void BeginCourse(CoursePlayer coursePlayer) {
-			_coursePlayer = coursePlayer;
-			GameplayPatches.CurrentCoursePlayer = coursePlayer;
+		public static void BeginCourse(CoursePlayer coursePlayer) => BeginCourse(coursePlayer, null);
 
+		/// <param name="returnSceneName">The scene to go back to when the player leaves; level select if null.</param>
+		public static void BeginCourse(CoursePlayer coursePlayer, [CanBeNull] string returnSceneName) {
 			var course = coursePlayer.Course;
 
 			Assert.True(course.Levels.Select(l => l.AbsoluteFilePath).All(File.Exists),
 				"One or more levels have missing files");
 			Assert.False(course.Levels.Count == 0, "A course must have at least one level");
 
-			CourseModApi.RaiseSessionStarted(coursePlayer);
+			CourseSession.Begin(coursePlayer, returnSceneName);
 
 			LogTools.Log($"course name: {course.Name}");
 			LogTools.Log($"course desc: {course.Description}");

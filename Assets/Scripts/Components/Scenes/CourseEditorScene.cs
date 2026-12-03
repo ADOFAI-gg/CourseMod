@@ -701,8 +701,7 @@ namespace CourseMod.Components.Scenes {
 			course.Levels = courseLevels;
 			
 			DOTween.KillAll();
-			CourseTransitionScene.CourseEnteredSceneName = SCENE_NAME;
-			CourseTransitionScene.BeginCourse(new(course));
+			CourseTransitionScene.BeginCourse(new(course), SCENE_NAME);
 		}
 	}
 }
