@@ -33,7 +33,6 @@ namespace CourseMod.Components.Molecules.SelectLevelResultItem {
 				goto useDefaultVariant;
 			}
 
-			// LogTools.Log($"castedRecord = {castedRecord.GetLogString()}");
 
 			accuracy.gameObject.SetActive(true);
 			accuracy.text = castedRecord.XAccuracy

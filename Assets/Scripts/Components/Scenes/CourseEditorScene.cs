@@ -323,13 +323,6 @@ namespace CourseMod.Components.Scenes {
 			}
 		}
 
-		// private void UpdateCustomComponentFocusState(bool isFocused)
-		// {
-		//     _customComponentFocused = isFocused;
-		//     // || PopupsList.Any(p => p.gameObject.activeInHierarchy)
-		//     // || ContextMenus.Any(m => m.gameObject.activeInHierarchy);
-		// }
-
 		private void OpenFileActionsContextMenu() {
 			fileActionsContextMenu.Open(null);
 		}

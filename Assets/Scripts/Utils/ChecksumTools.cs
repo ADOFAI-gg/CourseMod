@@ -96,38 +96,6 @@ namespace CourseMod.Utils {
 				if (!GameplayAffectingEvents.Contains(eventTypeStr)) continue;
 				var eventInfo = GCS.levelEventsInfo[eventTypeStr];
 				
-				// These events are unaffected.
-				// var eventType = RDUtils.ParseEnum<LevelEventType>(eventTypeStr);
-				//
-				// if (eventType == LevelEventType.AddDecoration && !rawAction.ContainsKey("decorationImage")) {
-				// 	rawAction["decorationImage"] = rawAction["decText"];
-				// 	rawAction.Remove("decText");
-				// }
-				//
-				// if (eventType is LevelEventType.AddDecoration or LevelEventType.AddText && !rawAction.ContainsKey("parallax")) {
-				// 	var num = (int) rawAction["depth"];
-				// 	num = num != 1 && num != -1 ? num : 0;
-				// 	rawAction["parallax"] = num;
-				// }
-				//
-				// if (eventType is LevelEventType.CustomBackground or LevelEventType.BackgroundSettings && !rawAction.ContainsKey("scalingRatio")) {
-				// 	var flag = rawAction.TryGetValue("bgDisplayMode", out var value) && RDUtils.ParseEnum(value as string, BgDisplayMode.FitToScreen) == BgDisplayMode.Unscaled;
-				// 	rawAction["scalingRatio"] = flag ? (int) rawAction["unscaledSize"] : 100;
-				// 	rawAction.Remove("unscaledSize");
-				// }
-				//
-				// if (eventType == LevelEventType.AddDecoration && rawAction.TryGetValue("failHitbox", out var value2)) {
-				// 	var flag2 = value2 switch {
-				// 		string text => text == "Enabled",
-				// 		bool flag3 => flag3,
-				// 		_ => false
-				// 	};
-				//
-				// 	rawAction.TryAdd("hitbox", (flag2 ? HitboxType.Kill : HitboxType.None).ToString());
-				// }
-				// if (eventType == LevelEventType.ScalePlanets && rawAction.TryGetValue("targetPlanet", out var value3) && value3 is "Both")
-				// 	rawAction["targetPlanet"] = "All";
-
 				var active = (bool) rawAction.GetValueOrDefault("active", true);
 
 				if (rawAction.TryGetValue("floor", out var floor)) // string.Join(",", x.Encode().Select(kvp => $"{kvp.Key}:{kvp.Value}")));

@@ -32,7 +32,6 @@ namespace CourseMod.Player {
 
 		private readonly ReadOnlyReactiveProperty<int> _tilesLeft;
 
-		// TODO invoke this!!!!!!!!
 		public readonly Subject<LevelProgressFromPatch> ScoreUpdated = new();
 
 		public readonly Observable<HitMargin?> LatestHitMargin;

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading.Tasks;
 using CourseMod.DataModel;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
@@ -13,26 +12,6 @@ namespace CourseMod.Utils {
 		public static readonly Dictionary<string, LevelMeta> LevelMetas = new(); // key: full path of the level file
 		private static readonly Dictionary<string, DateTime> LevelMetaWriteTimes = new();
 		private static FileSystemWatcher _courseDirectoryWatcher;
-
-		// TODO implement fs watcher and load/unload the courses
-		// public static Course[] GetCourses() => Courses.Values.ToArray();
-		//
-		// public static void Refresh()
-		// {
-		// 	Courses.Clear();
-		//
-		// 	var courseDir = ModDataStorage.CourseDirectory;
-		// 	if (!Directory.Exists(courseDir))
-		// 		Directory.CreateDirectory(courseDir);
-		// 	
-		// 	_courseDirectoryWatcher?.Dispose();
-		// 	
-		// 	_courseDirectoryWatcher = new FileSystemWatcher(courseDir);
-		// 	_courseDirectoryWatcher.NotifyFilter = NotifyFilters.LastWrite;
-		// 	// _courseDirectoryWatcher.;
-		//
-		// 	
-		// }
 
 		public static void Reset() {
 			Courses.Clear();
@@ -92,11 +71,6 @@ namespace CourseMod.Utils {
 
 		public static string[] GetCoursePaths(string coursesPath) => Directory
 			.GetFiles(coursesPath, "*.course", SearchOption.AllDirectories);
-
-		public static async Task<Course> ReadSingleCourseAsync(string courseFilePath) {
-			var text = await File.ReadAllTextAsync(courseFilePath);
-			return ParseCourse(courseFilePath, text);
-		}
 
 		public static Course ReadSingleCourse(string courseFilePath) {
 			var text = File.ReadAllText(courseFilePath);

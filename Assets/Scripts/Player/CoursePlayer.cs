@@ -28,13 +28,6 @@ namespace CourseMod.Player {
 			IsOnLastLevel = Index.Select(i => i >= LevelPlayers.Length - 1).ToReadOnlyReactiveProperty();
 			_disposables.Add(IsOnLastLevel);
 
-			// var builder = new DisposableBuilder();
-			// foreach (var player in LevelPlayers) {
-			// 	player.PlayFinished.Subscribe(record => PlayRecords[player.Index] = record).AddTo(ref builder);
-			// }
-			//
-			// _disposables.Add(builder.Build());
-			
 			_disposables.Add(LevelPlayerInitialized);
 			_disposables.Add(CourseEnded);
 
@@ -123,16 +116,6 @@ namespace CourseMod.Player {
 			CourseEnded.OnNext(result);
 			CourseModApi.RaiseCourseEnded(result);
 			LogTools.Log($"Course ended with score {JsonConvert.SerializeObject(result)}");
-		}
-
-		[UsedImplicitly]
-		public IDisposable SubscribeEveryResult(Action<CourseLevelPlayRecord> callback)
-		{
-			var d = new CompositeDisposable();
-			foreach (var player in LevelPlayers)
-				player.PlayFinished.Subscribe(callback).AddTo(d);
-
-			return d;
 		}
 
 		public void Dispose() {

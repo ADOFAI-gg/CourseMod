@@ -502,41 +502,6 @@ namespace CourseMod.Components.Scenes {
 			// UpdateConstraintStrings();
 		}
 
-		// private void void UpdateConstraintStrings() {
-		// 	if (_coursePlayer == null) return;
-		//
-		// 	var course = _coursePlayer.Course;
-		//
-		// 	var settings = course.Settings;
-		//
-		// 	var xAccLimit = settings.AccuracyConstraint;
-		// 	var totalDeath = settings.DeathConstraint;
-		// 	var totalLife = settings.LifeConstraint;
-		//
-		// 	var currentPlayer = _coursePlayer.CurrentLevelPlayer.CurrentValue;
-		// 	var currentLevel = currentPlayer.Level;
-		//
-		// 	var constraintChecker = _coursePlayer.ConstraintChecker;
-		//
-		// 	if (newXAccDisplay is { } newXAcc && xAccLimit != null) {
-		// 		sidebarAccuracyConstraintText.text = currentLevel.DisableAccuracyConstraint
-		// 			? "-"
-		// 			: newXAcc.ToAccuracyNotation();
-		// 	}
-		//
-		// 	if (totalDeath != null) {
-		// 		endMenuDeathConstraintText.text =
-		// 			sidebarDeathConstraintText.text =
-		// 				(totalDeath - constraintChecker.DeathConstraint.CurrentValue).ToString();
-		// 	}
-		//
-		// 	if (totalLife != null) {
-		// 		endMenuLifeConstraintText.text =
-		// 			sidebarLifeConstraintText.text =
-		// 				(totalLife - constraintChecker.LifeConstraint.CurrentValue).ToString();
-		// 	}
-		// }
-
 		private void UpdateAccuracyConstraintString(string xAccuracyString) {
 			sidebarAccuracyConstraintText.text = xAccuracyString;
 		}
@@ -1003,9 +968,6 @@ namespace CourseMod.Components.Scenes {
 			void StartLevel() {
 				GameplayPatches.RequestLevelStart();
 
-				// LogTools.Log(
-				// 	$"Transition - Setting PlayStartedLevelIndex {GameplayPatches.CourseState.PlayStartedLevelIndex} -> {GameplayPatches.CourseState.LevelIndex}");
-				// GameplayPatches.CourseState.PlayStartedLevelIndex = GameplayPatches.CourseState.LevelIndex;
 			}
 		}
 
@@ -1146,21 +1108,5 @@ namespace CourseMod.Components.Scenes {
 			}
 		}
 
-		// private static void LoadLevel() => LoadLevel(null);
-		//
-		// private static void LoadLevel([CanBeNull] Action callback) {
-		// 	if (_coursePlayer == null)
-		// 		return;
-		// 	
-		// 	var course = _coursePlayer.Course;
-		// 	var levelIndex = _coursePlayer.Index.Value;
-		// 	LogTools.Log($"Start loading level at index {levelIndex}");
-		//
-		// 	if (course.Levels.Count <= levelIndex)
-		// 		return;
-		//
-		// 	var level = course.Levels[levelIndex];
-		// 	GameplayPatches.SetupGameSceneParameters.LoadLevel(_coursePlayer.CurrentLevelPlayer.CurrentValue, callback);
-		// }
 	}
 }
