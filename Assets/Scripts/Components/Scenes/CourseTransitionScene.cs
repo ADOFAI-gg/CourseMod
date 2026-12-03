@@ -964,12 +964,12 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void RetryCourse() {
+			// R works again once the next end screen has appeared (it used to only work after a first retry)
+			_allowRetryKeyPresses = false;
 			CloseAllAndProceed(() => {
-				// GameplayPatches.CourseState.ResetProgress();
 				ResetConstraintChips();
 				_coursePlayer.NextLevel();
 				ProceedToLevel();
-				_allowRetryKeyPresses = true;
 			});
 		}
 
@@ -1025,7 +1025,10 @@ namespace CourseMod.Components.Scenes {
 				_contentTween?.Kill();
 				_contentTween = courseEndUI.DOFade(1, .2f)
 					.SetUpdate(true)
-					.OnComplete(() => _displayingEndScreen = true);
+					.OnComplete(() => {
+						_displayingEndScreen = true;
+						_allowRetryKeyPresses = true;
+					});
 
 				ContentDisplayTime = float.PositiveInfinity;
 			}
