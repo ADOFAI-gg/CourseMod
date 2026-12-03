@@ -368,6 +368,20 @@ namespace CourseMod.Components.Scenes {
 			} else callback();
 		}
 
+		public void CreateNewCourse(string path) {
+			LastOpenedCoursePath = path;
+			PlayerSettings.LastOpenedEditorFilePath = path;
+			levelList.Clear();
+
+			var course = Course.Default;
+			course.FilePath = path;
+			CurrentCourse = course;
+			File.WriteAllText(path, JsonConvert.SerializeObject(course, Formatting.Indented));
+
+			ApplyCourseToUI();
+			RefreshUIActivity();
+		}
+
 		public void Open(bool withDialog = false) {
 			string path;
 
