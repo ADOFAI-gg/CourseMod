@@ -38,7 +38,7 @@ namespace CourseMod.Editor {
 			};
 		}
 
-		public static bool ValidateGamePath(string gamePath) {
+		public static bool ValidateGamePath(string gamePath, bool interactive = true) {
 			var filename = Path.GetFileName(gamePath);
 #if UNITY_EDITOR_OSX
             if (filename == "ADanceOfFireAndIce.app" && Directory.Exists(gamePath))
@@ -55,14 +55,15 @@ namespace CourseMod.Editor {
                 return true;
             }
 #endif
-			EditorUtility.DisplayDialog("Invalid file", "Please select valid adofai executable file", "OK");
+			if (interactive)
+				EditorUtility.DisplayDialog("Invalid file", "Please select valid adofai executable file", "OK");
 
 			return false;
 		}
 
 		[UsedImplicitly]
-		public void SetGamePath(string gamePath) {
-			if (!ValidateGamePath(gamePath)) {
+		public void SetGamePath(string gamePath, bool interactive = true) {
+			if (!ValidateGamePath(gamePath, interactive)) {
 				throw new ArgumentException("Invalid game path");
 			}
 
@@ -84,10 +85,16 @@ namespace CourseMod.Editor {
 #endif
 		}
 
-		public void Import() {
+		/// <param name="interactive">
+		/// when false, never shows a dialog or restarts the editor; an existing package is overwritten in place,
+		/// same as answering "Cancel" to the restart prompt
+		/// </param>
+		public void Import(bool interactive = true) {
 			var scheduled = EditorPrefs.GetBool(GameImportScheduledKey);
 			EditorPrefs.SetBool(GameImportScheduledKey, false);
-			if (Directory.Exists(_packagePath) && !scheduled) {
+			if (Directory.Exists(_packagePath) && !scheduled && !interactive) {
+				Debug.LogWarning("Package already exists, overwriting in place. Restart the editor if assemblies fail to reload.");
+			} else if (Directory.Exists(_packagePath) && !scheduled) {
 				if (EditorUtility.DisplayDialog("Package already exists",
 					    "The package is already created. You should restart the editor after deleting the package to properly load it. Do you want to restart unity editor?",
 					    "OK",
