@@ -66,7 +66,7 @@ namespace CourseMod {
 
 		private static bool OnToggle(UnityModManager.ModEntry _, bool value) {
 			if (value) {
-				Harmony.PatchAll();
+				ApplyPatches();
 				ModEntry.Info.DisplayName += " <b>(Ctrl + Shift + , (Comma))</b>";
 			} else {
 				Harmony.UnpatchAll(Harmony.Id);
@@ -74,6 +74,27 @@ namespace CourseMod {
 			}
 
 			return true;
+		}
+
+		// Patches class by class, unlike PatchAll, so one patch that no longer applies (e.g. after a game update) is
+		// logged and skipped instead of stopping every patch after it.
+		private static void ApplyPatches() {
+			var failed = 0;
+
+			foreach (var type in AccessTools.GetTypesFromAssembly(typeof(Entry).Assembly)) {
+				try {
+					Harmony.CreateClassProcessor(type).Patch();
+				} catch (Exception e) {
+					failed++;
+					LogTools.Error($"Patch {type.FullName} failed to apply; the feature it covers won't work");
+					LogTools.Exception(e);
+				}
+			}
+
+			if (failed > 0)
+				LogTools.Error($"{failed} patch class(es) failed to apply");
+			else
+				LogTools.Log("All patches applied");
 		}
 
 		private static void OnSettingsGUI(UnityModManager.ModEntry _) {

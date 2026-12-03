@@ -241,6 +241,9 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void Update() {
+			if (UpdateHoldEscapeToLeave())
+				return;
+
 			UpdateCountdown();
 			UpdateContentScreen();
 			
@@ -306,6 +309,27 @@ namespace CourseMod.Components.Scenes {
 					return;
 				}
 			}
+		}
+
+		// a way out that always works: holding Escape for 3 seconds leaves the course for level select
+		private float _escapeHeldTime;
+
+		private bool UpdateHoldEscapeToLeave() {
+			const float HoldSeconds = 3;
+
+			if (!Input.GetKey(KeyCode.Escape)) {
+				_escapeHeldTime = 0;
+				return false;
+			}
+
+			_escapeHeldTime += Time.unscaledDeltaTime;
+			if (_escapeHeldTime < HoldSeconds)
+				return false;
+
+			_escapeHeldTime = 0;
+			CourseSession.End();
+			SceneManager.LoadScene(GCNS.sceneLevelSelect);
+			return true;
 		}
 
 		private void OnDestroy() {
