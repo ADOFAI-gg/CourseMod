@@ -89,6 +89,11 @@ namespace CourseMod.Components.Molecules.EditorLevelItem {
 				handleVisibilityController.SetPersistingVisibility(Selected || dragging));
 		}
 
+		private void OnDestroy() {
+			_levelFileWatcher?.Dispose();
+			_levelFileWatcher = null;
+		}
+
 		private void Update() {
 			if (LevelFileExists == _selectedLevelFileExists) return;
 
