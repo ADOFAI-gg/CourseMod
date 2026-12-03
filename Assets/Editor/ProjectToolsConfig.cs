@@ -124,15 +124,31 @@ namespace CourseMod.Editor {
 			var gameDirectory = Path.GetDirectoryName(adofaiPath)!;
 			var bepInExScript = Path.Combine(gameDirectory, "run_bepinex.sh");
 			if (File.Exists(bepInExScript)) {
-				Process.Start(new ProcessStartInfo("/bin/sh", $"\"{bepInExScript}\" \"{adofaiPath}\"") {
-					WorkingDirectory = gameDirectory,
-					UseShellExecute = false
-				});
+				// on NixOS the dynamically-linked game needs an FHS env; prefer steam-run when available
+				var steamRun = FindOnPath("steam-run");
+				var startInfo = steamRun != null
+					? new ProcessStartInfo(steamRun, $"/bin/sh \"{bepInExScript}\" \"{adofaiPath}\"")
+					: new ProcessStartInfo("/bin/sh", $"\"{bepInExScript}\" \"{adofaiPath}\"");
+				startInfo.WorkingDirectory = gameDirectory;
+				startInfo.UseShellExecute = false;
+				Process.Start(startInfo);
 				return;
 			}
 #endif
 
 			Process.Start(adofaiPath);
+		}
+
+		private static string FindOnPath(string exe) {
+			var path = Environment.GetEnvironmentVariable("PATH");
+			if (string.IsNullOrEmpty(path)) return null;
+			foreach (var dir in path.Split(Path.PathSeparator)) {
+				if (string.IsNullOrEmpty(dir)) continue;
+				var full = Path.Combine(dir, exe);
+				if (File.Exists(full)) return full;
+			}
+
+			return null;
 		}
 	}
 }
