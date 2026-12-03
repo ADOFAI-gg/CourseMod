@@ -141,8 +141,6 @@ namespace CourseMod.Components.Scenes {
 			accuracyConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
 			deathConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
 			lifeConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
-			deathConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
-			lifeConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
 		}
 
 		private void InitPopup() {
@@ -290,7 +288,7 @@ namespace CourseMod.Components.Scenes {
 
 			if (Input.GetKeyDown(KeyCode.S)) {
 				if (CurrentCourse == null) return;
-				bool shift = Input.GetKey(KeyCode.RightShift) || Input.GetKey(KeyCode.RightShift);
+				bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 				Save(shift);
 				return;
 			}

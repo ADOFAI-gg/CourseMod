@@ -52,7 +52,7 @@ namespace CourseMod.Utils {
 
 		public static void SetupLanguage() {
 #if UNITY_EDITOR
-			_selectedLanguage = Random.Range(0, 1) >= .5f ? I18NLanguage.Korean : I18NLanguage.English;
+			_selectedLanguage = Random.value >= .5f ? I18NLanguage.Korean : I18NLanguage.English;
 #else
 			var usingKorean = Persistence.language == SystemLanguage.Korean;
 			_selectedLanguage = usingKorean ? I18NLanguage.Korean : I18NLanguage.English;
