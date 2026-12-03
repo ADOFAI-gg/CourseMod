@@ -416,6 +416,17 @@ namespace CourseMod.Components.Atoms.Button {
 
 		private void Start() => UpdateButtonAppearance(true);
 
+		// a button hidden while hovered (e.g. a context menu item that closes its menu) never gets OnPointerExit
+		private void OnDisable() {
+			if (!Application.isPlaying) return;
+
+			_hovered = _active = false;
+			_backgroundTween?.Kill();
+			_textTween?.Kill();
+			_subTextTween?.Kill();
+			UpdateButtonAppearance(true);
+		}
+
 		private void UpdateButtonAppearance(bool skipTransition = false) {
 			if (!button.interactable) {
 				ChangeButtonAppearance(ButtonState.Disabled, skipTransition);
