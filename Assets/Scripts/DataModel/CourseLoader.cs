@@ -36,17 +36,7 @@ namespace CourseMod.DataModel {
                 }
 
                 foreach (var level in course.Levels) {
-                    try {
-                        if (!CourseCollection.LevelMetas.ContainsKey(level.Path)) {
-                            CourseCollection.LevelMetas[level.Path] =
-                                new LevelMeta(level.AbsoluteFilePath);
-                        }
-                    } catch (Exception e) {
-                        LogTools.Error($"Error loading level meta at {level.Path}");
-                        LogTools.Exception(e);
-                        CourseCollection.LevelMetas.TryAdd(level.Path, null);
-                    }
-
+                    CourseCollection.GetLevelMeta(level.AbsoluteFilePath); // warm the cache, one level per frame
                     yield return null;
                 }
 

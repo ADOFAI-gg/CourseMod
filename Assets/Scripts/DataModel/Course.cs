@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -25,13 +26,36 @@ namespace CourseMod.DataModel {
 
 		[JsonIgnore] public string Id => ComputeId();
 
-		// TODO this method of obtaining ID is exceedingly fragile to changes made in hashing business logic
+		/// <summary>
+		/// Identifies the course by its levels' gameplay, read from the level files (falling back to the file hash,
+		/// then to the checksum stored in the .course file, when a level can't be read). Courses without levels use their metadata.
+		/// Changing this changes the PB file names in Records/; see <see cref="TryMigrateLegacyRecord"/>.
+		/// </summary>
 		private string ComputeId() {
-			var metaSum = string.Join("\x1B", Name, Description, Creator);
-			var levelSum = string.Join("\x1B", Levels.Select(l => l.GameplayChecksum));
+			if (Levels is not { Count: > 0 })
+				return ComputeMetaId();
 
-			return ChecksumTools.ComputeChecksum(Levels.Count > 0 ? levelSum : metaSum).Hash;
+			// The file hash keeps Ids distinct if the gameplay checksum can't be computed for a level.
+			var levelSum = string.Join("\x1B", Levels.Select(l => {
+				var meta = l.LevelMeta;
+				return meta?.GameplayChecksum ?? meta?.Checksum ?? l.GameplayChecksum;
+			}));
+			return ChecksumTools.ComputeChecksum(levelSum).Hash;
 		}
+
+		/// <summary>
+		/// The Id used before 0.2.0: built from the checksums stored in the .course file, which are nulled for files
+		/// without a version, so every unversioned course with N levels shared one Id.
+		/// </summary>
+		private string ComputeLegacyId() {
+			if (Levels is not { Count: > 0 })
+				return ComputeMetaId();
+
+			return ChecksumTools.ComputeChecksum(string.Join("\x1B", Levels.Select(l => l.GameplayChecksum))).Hash;
+		}
+
+		private string ComputeMetaId() =>
+			ChecksumTools.ComputeChecksum(string.Join("\x1B", Name, Description, Creator)).Hash;
 
 		[CanBeNull]
 		public CoursePlayRecord? GetPlayRecord() {
@@ -39,14 +63,46 @@ namespace CourseMod.DataModel {
 				return record;
 			var recordPath = GetPlayRecordPath();
 
-			if (!File.Exists(recordPath))
+			if (!File.Exists(recordPath) && !TryMigrateLegacyRecord(recordPath))
 				return null;
 
+			return ReadRecord(recordPath);
+		}
+
+		[CanBeNull]
+		private static CoursePlayRecord? ReadRecord(string recordPath) {
 			var result = JsonConvert.DeserializeObject<CoursePlayRecord?>(File.ReadAllText(recordPath));
 
 			if (result is { Version: < 1 }) result = null;
 
 			return result;
+		}
+
+		/// <summary>
+		/// Copies the PB stored under the legacy Id to <paramref name="recordPath"/>, if that record was made on this
+		/// exact course (its levels' course checksum matches). The legacy file is left in place.
+		/// </summary>
+		private bool TryMigrateLegacyRecord(string recordPath) {
+			var legacyPath = Path.Combine(ModDataStorage.CourseRecordDirectory, ComputeLegacyId());
+			if (legacyPath == recordPath || !File.Exists(legacyPath))
+				return false;
+
+			try {
+				if (ReadRecord(legacyPath) is not { Records: { Length: > 0 } levelRecords })
+					return false;
+
+				var courseChecksum = ChecksumTools.ComputeCourseChecksum(this).Hash;
+				if (levelRecords.Any(r => r.CourseChecksum != courseChecksum))
+					return false;
+
+				File.Copy(legacyPath, recordPath);
+				LogTools.Log($"Migrated the record of course [{Name}] from {Path.GetFileName(legacyPath)} to {Id}");
+				return true;
+			} catch (Exception e) {
+				LogTools.Error($"Error migrating the legacy record of course [{Name}]");
+				LogTools.Exception(e);
+				return false;
+			}
 		}
 
 		public string GetPlayRecordPath() {

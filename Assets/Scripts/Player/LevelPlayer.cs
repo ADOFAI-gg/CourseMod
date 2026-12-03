@@ -48,7 +48,7 @@ namespace CourseMod.Player
 		private void End(bool failed) {
 			CourseLevelPlayRecord record = new() {
 				CourseChecksum = ChecksumTools.ComputeCourseChecksum(_coursePlayer.Course).Hash,
-				GameplayChecksum = Level.GameplayChecksum,
+				GameplayChecksum = Level.LevelMeta?.GameplayChecksum ?? Level.GameplayChecksum,
 				HitMargins = SerializableHitMargins.FromHitMarginsCount(Stats.HitMarginsCount.CurrentValue),
 				LevelNumber = Index,
 				XAccuracy = Stats.AbsoluteXAccuracy.CurrentValue,

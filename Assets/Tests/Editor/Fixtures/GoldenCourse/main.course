@@ -1,0 +1,34 @@
+{
+  "name": "Golden",
+  "description": "Fixture for the Id/checksum contract",
+  "creator": "CourseMod tests",
+  "settings": {
+    "backgroundSpritePath": "bg.png",
+    "countdownSeconds": 3,
+    "accuracyConstraint": 0.9,
+    "deathConstraint": 5,
+    "lifeConstraint": null
+  },
+  "levels": [
+    {
+      "path": "1/main.adofai",
+      "checksum": "stale",
+      "gameplayChecksum": "stale",
+      "mysterious": false,
+      "disableAccuracyConstraint": false,
+      "disableDeathConstraint": true,
+      "disableLifeConstraint": false,
+      "cutsceneFile": null
+    },
+    {
+      "path": "2/main.adofai",
+      "checksum": "stale",
+      "gameplayChecksum": "stale",
+      "mysterious": true,
+      "disableAccuracyConstraint": false,
+      "disableDeathConstraint": false,
+      "disableLifeConstraint": false,
+      "cutsceneFile": null
+    }
+  ]
+}
