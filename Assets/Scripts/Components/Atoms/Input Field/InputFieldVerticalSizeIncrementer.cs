@@ -40,7 +40,8 @@ namespace CourseMod.Components.Atoms.InputField {
 				: _field.textComponent;
 
 			if (targetGraphic is TMP_Text text)
-				text.enableWordWrapping = true;
+				text.textWrappingMode = TextWrappingModes.Normal;
+
 			Task.Yield().GetAwaiter().OnCompleted(() => {
 				try {
 					var height = Mathf.RoundToInt(
