@@ -114,7 +114,25 @@ namespace CourseMod.Editor {
 		}
 
 		public void RunGameProcess() {
-			Process.Start(runApplicationThroughSteam ? "steam://rungameid/977950" : adofaiPath);
+			if (runApplicationThroughSteam) {
+				Process.Start("steam://rungameid/977950");
+				return;
+			}
+
+#if UNITY_EDITOR_LINUX
+			// mods are loaded through BepInEx (doorstop), which only hooks in when launched by this script
+			var gameDirectory = Path.GetDirectoryName(adofaiPath)!;
+			var bepInExScript = Path.Combine(gameDirectory, "run_bepinex.sh");
+			if (File.Exists(bepInExScript)) {
+				Process.Start(new ProcessStartInfo("/bin/sh", $"\"{bepInExScript}\" \"{adofaiPath}\"") {
+					WorkingDirectory = gameDirectory,
+					UseShellExecute = false
+				});
+				return;
+			}
+#endif
+
+			Process.Start(adofaiPath);
 		}
 	}
 }
