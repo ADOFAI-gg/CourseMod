@@ -673,9 +673,7 @@ namespace CourseMod.Components.Scenes {
 			course.Levels = courseLevels;
 			
 			DOTween.KillAll();
-#if DEBUG
 			CourseTransitionScene.CourseEnteredSceneName = SCENE_NAME;
-#endif
 			CourseTransitionScene.BeginCourse(new(course));
 		}
 	}

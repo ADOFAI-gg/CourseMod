@@ -952,11 +952,14 @@ namespace CourseMod.Components.Scenes {
 		private void QuitToLastScene() {
 			_leavingScene = true;
 			CloseAllAndProceed(() => {
-				// GameplayPatches.CourseState.TerminateCourse();
-				SceneTools.LoadSceneAnimated(
-					() => SceneManager.LoadScene(CourseEnteredSceneName ?? GCNS.sceneLevelSelect),
-					null
-				);
+				var targetScene = CourseEnteredSceneName ?? GCNS.sceneLevelSelect;
+				CourseEnteredSceneName = null;
+
+				SceneTools.LoadSceneAnimated(() => {
+					// end the course session only now, so vanilla logic doesn't kick in under the wipe
+					GameplayPatches.ResetEverything();
+					SceneManager.LoadScene(targetScene);
+				}, null);
 			}, true);
 		}
 

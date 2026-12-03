@@ -223,7 +223,8 @@ namespace CourseMod.Patches {
 			}
 		}
 
-		private static void ResetEverything() {
+		// other mods patch this by name; keep the name until a public "session ended" event replaces it
+		internal static void ResetEverything() {
 			CurrentCoursePlayer = null;
 			PatchStateStore.Reset();
 		}
