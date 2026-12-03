@@ -133,6 +133,11 @@ namespace CourseMod {
 				GUILayout.Label("<b>Fast Travel</b>");
 				GUILayout.FlexibleSpace();
 
+				if (GUILayout.Button("EMERGENCY ESCAPE TO scnLevelSelect")) {
+					DOTween.KillAll();
+					SceneManager.LoadScene(GCNS.sceneLevelSelect);
+				}
+
 				if (GUILayout.Button(CourseSelectScene.SCENE_NAME)) {
 					DOTween.KillAll();
 					SceneManager.LoadScene(CourseSelectScene.SCENE_NAME);
