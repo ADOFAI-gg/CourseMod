@@ -128,14 +128,21 @@ namespace CourseMod.Editor {
 		private static readonly string[] PluginDirectoryNames = { "AnyCPU", "x86_64" };
 		private static readonly string[] UfbLibraryFilenames = { "libufb.so", "ufb.dll" };
 		private void CopyAssemblies() {
+			// skip what the editor itself already loaded; assemblies loaded from our own package are refreshed
+			var packageDir = Path.GetFullPath(_packagePath) + Path.DirectorySeparatorChar;
 			var assemblyPaths = new List<string>();
 			foreach (var asm in AppDomain.CurrentDomain.GetAssemblies()) {
 				try {
-					assemblyPaths.Add(asm.Location);
+					var location = asm.Location;
+					if (string.IsNullOrEmpty(location) || Path.GetFullPath(location).StartsWith(packageDir))
+						continue;
+
+					assemblyPaths.Add(location);
 				} catch (Exception) {
 					// ignored
 				}
 			}
+
 
 			var assemblyNames = (from path in assemblyPaths select Path.GetFileName(path)).ToList();
 			var managedDir = Path.Combine(DataPath, "Managed");
@@ -164,7 +171,13 @@ namespace CourseMod.Editor {
 			if (BlacklistedAssemblyNames.Contains(name)) return;
 
 			var dest = Path.Combine(_packagePath, name);
-			File.Copy(file, dest, true);
+			try {
+				File.Copy(file, dest, true);
+			} catch (IOException e) {
+				// a loaded assembly can be locked (e.g. on Windows); keep the old copy, still refresh its import settings
+				Debug.LogWarning($"Could not overwrite {name}, keeping the existing copy: {e.Message}");
+			}
+
 			File.WriteAllText(dest + ".meta", GetMetaFileContent(file));
 		}
 
