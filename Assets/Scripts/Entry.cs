@@ -31,11 +31,13 @@ namespace CourseMod {
 		public static void Load(UnityModManager.ModEntry modEntry) {
 			ModEntry = modEntry;
 			modEntry.OnToggle = OnToggle;
-#if DEBUG
 			modEntry.OnGUI = OnSettingsGUI;
+#if DEBUG
 			modEntry.OnSaveGUI = OnSaveSettings;
 			_debugSettings = ModDataStorage.PlayerSettings.DebugSettings;
 #endif
+
+			AiDisclosure.Load(modEntry.Path, modEntry.Info.Repository);
 
 			_initialDisplayName = modEntry.Info.DisplayName;
 
@@ -74,9 +76,17 @@ namespace CourseMod {
 			return true;
 		}
 
+		private static void OnSettingsGUI(UnityModManager.ModEntry _) {
+			AiDisclosure.DrawGUI();
+#if DEBUG
+			GUILayout.Space(12);
+			DrawDebugGUI();
+#endif
+		}
+
 #if DEBUG
 
-		private static void OnSettingsGUI(UnityModManager.ModEntry _) {
+		private static void DrawDebugGUI() {
 			using (new GUILayout.HorizontalScope()) {
 				GUILayout.Label("Course Path");
 

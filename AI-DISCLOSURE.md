@@ -14,9 +14,9 @@ It lists, per kind of work, how much generative AI was involved and where.
 
 | Field | Tag | Where / how much |
 |:--|:--|:--|
-| Editing source (mod code, `Assets/Scripts`) | **Minor AI use** | AI-assisted changes are small fixes reviewed by the maintainer (e.g. the Harmony unpatch fixes in `Entry.cs`). |
+| Editing source (mod code, `Assets/Scripts`) | **Minor AI use** | AI-assisted changes are small fixes reviewed by the maintainer (e.g. the Harmony unpatch fixes in `Entry.cs`) and the in-game panel showing this disclosure (`AiDisclosure.cs`). |
 | Editing source (editor tooling, `Assets/Editor`) | **Minor AI use** | AI-assisted changes to the game importer, the build and the Linux launch (`GameImporter.cs`, `ModBuilder.cs`, `ProjectToolsConfig.cs`) and the package setup. The tooling is shared with sibling mods. |
-| Commit message writing | **Minor AI use** | 12 of 107 commits were drafted with AI; they carry a `Co-Authored-By: Claude` trailer. |
+| Commit message writing | **Minor AI use** | 14 of 109 commits were drafted with AI; they carry a `Co-Authored-By: Claude` trailer. |
 | Documentation for players & modders (`README.md`, wiki) | **Minor AI use** | One README paragraph (bundled UMM/Harmony notes) was drafted with AI. |
 | Contributor & agent documentation (`CLAUDE.md`, `.claude/`, this file) | **Major AI use** | Drafted by AI, then reviewed and edited by the maintainer. |
 | Code analysis & review | **Minor AI use** | AI-assisted analysis is used as a reference; the maintainer makes the decisions. |
