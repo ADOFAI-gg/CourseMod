@@ -38,6 +38,7 @@ namespace CourseMod.Editor {
 				Debug.Log($"extra defines: {string.Join(", ", _defines)}");
 
 				WriteModInfo();
+				CopyDistributedFiles();
 				await BuildAssemblies();
 				if (allPlatforms) {
 					BuildAllAssetBundles();
@@ -170,6 +171,14 @@ namespace CourseMod.Editor {
 		}
 
 		private void WriteModInfo() => ModInfo.Info.WriteToFile(Path.Combine(_buildPath, "Info.json"));
+
+		// shipped next to the mod; the in-game settings panel reads AI-DISCLOSURE.md
+		private static readonly string[] DistributedFiles = { "LICENSE", "AI-DISCLOSURE.md" };
+
+		private void CopyDistributedFiles() {
+			foreach (var file in DistributedFiles)
+				File.Copy(file, Path.Combine(_buildPath, file), overwrite: true);
+		}
 
 		private void BuildAssetBundlesForCurrentPlatform() {
 			BuildAssetBundlesForPlatform(PlatformToBuildTarget(Application.platform));
