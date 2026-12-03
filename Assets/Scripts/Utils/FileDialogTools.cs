@@ -115,6 +115,8 @@ namespace CourseMod.Utils {
 
 			if (string.IsNullOrEmpty(result) || !File.Exists(result)) return null; // you closed the window manually.
 
+			// the game's own "last used folder"; takes a file path and stores its directory
+			Persistence.UpdateLastUsedFolder(result);
 			return result;
 		}
 	}
