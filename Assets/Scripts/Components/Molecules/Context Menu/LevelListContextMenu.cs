@@ -393,14 +393,20 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 					string levelPath = FileDialogTools.OpenLevelFileDialog();
 					if (string.IsNullOrEmpty(levelPath) || !File.Exists(levelPath)) return;
 
-					string dstPath = FileTools.CopyLevelToCourseDir(Handler.LastOpenedCoursePath, levelPath);
-					levelData.AbsoluteFilePath = dstPath;
-					item.levelData = levelData;
-
 					var coursePath = CourseEditorScene.CurrentCourse!.Value.FilePath;
 					Assert.False(string.IsNullOrEmpty(coursePath), "Current course path is invalid");
 
-					item.FillLevelInfo(CourseLevel.FromPath(dstPath, Path.GetDirectoryName(coursePath)));
+					string dstPath = FileTools.CopyLevelToCourseDir(coursePath, levelPath);
+
+					// only the level file changes; keep the level's course settings
+					var changed = CourseLevel.FromPath(dstPath, Path.GetDirectoryName(coursePath));
+					changed.Mysterious = levelData.Mysterious;
+					changed.DisableAccuracyConstraint = levelData.DisableAccuracyConstraint;
+					changed.DisableDeathConstraint = levelData.DisableDeathConstraint;
+					changed.DisableLifeConstraint = levelData.DisableLifeConstraint;
+					changed.CutsceneFile = levelData.CutsceneFile;
+
+					item.FillLevelInfo(changed);
 					item.ReloadChips();
 				}
 
