@@ -5,17 +5,25 @@ using UnityEngine;
 
 namespace CourseMod.Utils {
 	public static class FileTools {
+		/// <summary>
+		/// Copies the folder of <paramref name="srcLevelPath"/> into the course's folder and returns the copied level's
+		/// path. A level that already lives in the course folder is used as is. Existing folders are never overwritten:
+		/// on a name clash the copy gets a unique name.
+		/// </summary>
 		public static string CopyLevelToCourseDir(string coursePath, string srcLevelPath) {
-			string courseDir = Path.GetDirectoryName(Path.GetFullPath(coursePath))!;
-			string srcDir = Path.GetDirectoryName(srcLevelPath);
-			string dstDir = Path.Combine(courseDir, Path.GetFileName(srcDir)!)!;
+			var courseDir = Path.GetDirectoryName(Path.GetFullPath(coursePath))!;
+			var levelPath = Path.GetFullPath(srcLevelPath);
+			var srcDir = Path.GetDirectoryName(levelPath)!;
 
-			Debug.Log(courseDir + " " + srcDir + " " + dstDir);
-			if (srcDir == dstDir) return srcLevelPath; // has no effect
+			if (IsSameOrInside(srcDir, courseDir))
+				return levelPath;
 
-			if (Directory.Exists(dstDir)) Directory.Delete(dstDir, true);
-			RDDirectory.Copy(srcDir, dstDir, true);
-			return Path.Combine(dstDir, Path.GetFileName(srcLevelPath)!);
+			var dstDir = GetUniquePath(Path.Combine(courseDir, Path.GetFileName(srcDir)));
+			// the course folder may itself live inside the level's folder; don't copy it into itself
+			CopyDirectory(srcDir, dstDir, courseDir);
+
+			LogTools.Log($"Copied level folder '{srcDir}' to '{dstDir}'");
+			return Path.Combine(dstDir, Path.GetFileName(levelPath));
 		}
 
 		/// <summary>
@@ -46,6 +54,28 @@ namespace CourseMod.Utils {
 				File.Delete(file);
 			else
 				Directory.Delete(topLevelDir, true);
+		}
+
+		private static void CopyDirectory(string src, string dst, string excludedDir) {
+			Directory.CreateDirectory(dst);
+
+			foreach (var file in Directory.GetFiles(src))
+				File.Copy(file, Path.Combine(dst, Path.GetFileName(file)));
+
+			foreach (var dir in Directory.GetDirectories(src)) {
+				if (IsSameOrInside(dir, excludedDir))
+					continue;
+
+				CopyDirectory(dir, Path.Combine(dst, Path.GetFileName(dir)), excludedDir);
+			}
+		}
+
+		private static string GetUniquePath(string path) {
+			var candidate = path;
+			for (var i = 1; Directory.Exists(candidate) || File.Exists(candidate); i++)
+				candidate = $"{path} ({i})";
+
+			return candidate;
 		}
 
 		private static StringComparison PathComparison =>

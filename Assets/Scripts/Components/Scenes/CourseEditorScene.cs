@@ -327,12 +327,12 @@ namespace CourseMod.Components.Scenes {
 			if (!File.Exists(levelPath))
 				return;
 
-			FileTools.CopyLevelToCourseDir(LastOpenedCoursePath, levelPath);
-
-			levelList.GetItems().ForEach(e => e.Selected = false);
-
 			var coursePath = CurrentCourse!.Value.FilePath;
 			Assert.False(string.IsNullOrEmpty(coursePath), "Current course path is invalid");
+
+			levelPath = FileTools.CopyLevelToCourseDir(coursePath, levelPath);
+
+			levelList.GetItems().ForEach(e => e.Selected = false);
 
 			var level = CourseLevel.FromPath(levelPath, Path.GetDirectoryName(coursePath));
 			var item = levelList.AddLevel(level);
