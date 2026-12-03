@@ -548,8 +548,8 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void UpdateLifeConstraintString(int livesLeft) {
-			endMenuDeathConstraintText.text =
-				sidebarDeathConstraintText.text =
+			endMenuLifeConstraintText.text =
+				sidebarLifeConstraintText.text =
 					livesLeft.ToString();
 		}
 
