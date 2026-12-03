@@ -143,7 +143,6 @@ namespace CourseMod.Editor {
 				}
 			}
 
-
 			var assemblyNames = (from path in assemblyPaths select Path.GetFileName(path)).ToList();
 			var managedDir = Path.Combine(DataPath, "Managed");
 			if (Directory.Exists(managedDir)) {
@@ -181,32 +180,39 @@ namespace CourseMod.Editor {
 			File.WriteAllText(dest + ".meta", GetMetaFileContent(file));
 		}
 
-		private static string GetMetaFileContent(string filename)
-		{
-			StringBuilder b = new($@"
-fileFormatVersion:
-    guid: {GUID.Generate()}
+		private static string GetMetaFileContent(string filename) {
+			var meta = new StringBuilder($@"fileFormatVersion: 2
+guid: {GUID.Generate()}
 PluginImporter:
-    isExplicitlyReferenced: 1
-    validateReferences: 1");
+  serializedVersion: 2
+  isExplicitlyReferenced: 1
+  validateReferences: 1
+");
 
-			if (filename.Contains("UniTask"))
-			{
-				b.Append(@"
-	platformData:
-	    Any:
-	      enabled: 0
-	      settings:
-	        Exclude Android: 1
-	        Exclude Editor: 1
-	        Exclude Linux64: 1
-	        Exclude OSXUniversal: 1
-	        Exclude Win: 1
-	        Exclude Win64: 1
-	        Exclude iOS: 1");
+			// UniTask's runtime hooks misbehave inside the editor (e.g. "Script error: OnParticleUpdateJobScheduled");
+			// keep it for player builds only. YAML must be indented with spaces, or Unity ignores the block.
+			if (filename.Contains("UniTask")) {
+				meta.Append(@"  platformData:
+  - first:
+      : Any
+    second:
+      enabled: 0
+      settings:
+        Exclude Editor: 1
+  - first:
+      Any: 
+    second:
+      enabled: 1
+      settings:
+        Exclude Editor: 1
+  - first:
+      Editor: Editor
+    second:
+      enabled: 0
+");
 			}
 
-			return b.ToString();
+			return meta.ToString();
 		}
 	}
 }
