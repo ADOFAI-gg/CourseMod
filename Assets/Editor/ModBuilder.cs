@@ -64,11 +64,8 @@ namespace CourseMod.Editor {
 		}
 
 		private async Task BuildAssemblies() {
-			var names = new[] {
-				"CourseMod", "Newtonsoft.Json", "Microsoft.NET.StringTools",
-				"Reflex", "System.Diagnostics.DiagnosticSource", "ImGui.NET", 
-				"Fluent.Net"
-			};
+			// Newtonsoft.Json is provided by the game at runtime; shipping a copy would load a second build of it
+			var names = new[] { "CourseMod", "Fluent.Net" };
 
 			var namesSuffixed = names.Select(x => x + ".dll").ToList();
 			var assemblies = CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies)
