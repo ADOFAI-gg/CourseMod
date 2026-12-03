@@ -22,7 +22,10 @@ namespace CourseMod.Editor {
 			"BepInEx.Harmony.dll", "RuntimeUnityEditor.Core.dll", "RuntimeUnityEditor.Bepin5.dll",
 			// UMM and Harmony are committed in Assets/Plugins; skip the game's copies,
 			// incl. BepInEx.UMMLoader's UMM (references BepInEx) and BepInEx's HarmonyX and its interop shims
-			"UnityModManager.dll", "dnlib.dll", "0Harmony.dll", "0Harmony20.dll", "HarmonyXInterop.dll"
+			"UnityModManager.dll", "dnlib.dll", "0Harmony.dll", "0Harmony20.dll", "HarmonyXInterop.dll",
+			// provided by com.unity.nuget.newtonsoft-json (same 13.0.0.0 assembly version); the game's copy is
+			// explicitly referenced only, which hides the package's auto-referenced one from packages like com.unity.pipeline
+			"Newtonsoft.Json.dll"
 		};
 
 		static GameImporter() {
