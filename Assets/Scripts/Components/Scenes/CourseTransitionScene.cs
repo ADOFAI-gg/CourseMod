@@ -1110,6 +1110,8 @@ namespace CourseMod.Components.Scenes {
 				"One or more levels have missing files");
 			Assert.False(course.Levels.Count == 0, "A course must have at least one level");
 
+			CourseModApi.RaiseSessionStarted(coursePlayer);
+
 			LogTools.Log($"course name: {course.Name}");
 			LogTools.Log($"course desc: {course.Description}");
 			LogTools.Log($"course creator: {course.Creator}");

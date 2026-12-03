@@ -70,13 +70,21 @@ namespace CourseMod.Player {
 			nextPlayer.Initialize();
 			
 			LevelPlayerInitialized.OnNext(nextPlayer);
-			_disposables.Add(nextPlayer.PlayFinished.Subscribe(record => {
-				PlayRecords[Index.Value] = record;
+
+			// Retries reuse the level players, so drop the previous level's subscription; otherwise every attempt's
+			// handler runs again and the stale ones write to PlayRecords[-1] after the course ends.
+			var index = Index.Value;
+			_levelFinishedSubscription?.Dispose();
+			_levelFinishedSubscription = nextPlayer.PlayFinished.Subscribe(record => {
+				PlayRecords[index] = record;
+				CourseModApi.RaiseLevelFinished(record);
 
 				if (IsOnLastLevel.CurrentValue && !Failed)
 					EndInternal();
-			}));
+			});
 		}
+
+		[CanBeNull] private IDisposable _levelFinishedSubscription;
 
 		public void FailFromConstraints(IEnumerable<ConstraintType> constraints) =>
 			FailInternal(constraints.Select(c => c.ToFailReason()).ToArray());
@@ -113,6 +121,7 @@ namespace CourseMod.Player {
 			Index.Value = -1;
 
 			CourseEnded.OnNext(result);
+			CourseModApi.RaiseCourseEnded(result);
 			LogTools.Log($"Course ended with score {JsonConvert.SerializeObject(result)}");
 		}
 
@@ -127,6 +136,8 @@ namespace CourseMod.Player {
 		}
 
 		public void Dispose() {
+			_levelFinishedSubscription?.Dispose();
+
 			foreach (var disposable in _disposables) {
 				disposable?.Dispose();
 			}

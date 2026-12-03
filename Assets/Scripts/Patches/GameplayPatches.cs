@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -224,9 +225,16 @@ namespace CourseMod.Patches {
 		}
 
 		// other mods patch this by name; keep the name until a public "session ended" event replaces it
+		// Dependent mods Harmony-patch this by name (use CourseModApi.SessionEnded instead); keep the name, and keep
+		// it from being inlined, or their patches stop firing.
+		[MethodImpl(MethodImplOptions.NoInlining)]
 		internal static void ResetEverything() {
+			var endedPlayer = CurrentCoursePlayer;
 			CurrentCoursePlayer = null;
 			PatchStateStore.Reset();
+
+			if (endedPlayer != null)
+				CourseModApi.RaiseSessionEnded(endedPlayer);
 		}
 
 		[HarmonyPatch(typeof(scnGame), "Awake")]

@@ -15,6 +15,14 @@ and even allow other mod developers to arbitrarily open any courses.
 
 More of that on the [wiki](https://github.com/ADOFAI-gg/CourseMod/wiki).
 
+## For mod developers
+Use [`CourseModApi`](Assets/Scripts/CourseModApi.cs): it reads and starts courses, exposes the running session,
+raises `SessionStarted` / `LevelFinished` / `CourseEnded` / `SessionEnded`, and follows semantic versioning.
+CourseMod's other public types may change between minor versions.
+
+Your mod binds to whatever CourseMod the player has installed, so require a minimum version in your `Info.json`
+(`"Requirements": ["CourseMod-0.2.0"]`) and check `CourseModApi.Version` at runtime before using newer members.
+
 ## Overview
 - Uses Unity 6000.3.25f1 (must be in sync with the game)
 - Uses [Harmony 2](https://harmony.pardeike.net/)
