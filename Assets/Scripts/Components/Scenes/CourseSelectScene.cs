@@ -108,7 +108,7 @@ namespace CourseMod.Components.Scenes {
 
 				UpdateNoFailText();
 			});
-			settingsButton.button.onClick.AddListener(OpenSettings);
+			settingsButton.gameObject.SetActive(false); // no settings screen yet
 			playButton.button.onClick.AddListener(() => {
 				if (!ChosenItem) return;
 
@@ -444,10 +444,6 @@ namespace CourseMod.Components.Scenes {
 
 				if (select) SelectItem(item);
 			}
-		}
-
-		private void OpenSettings() {
-			throw new NotImplementedException();
 		}
 	}
 }
