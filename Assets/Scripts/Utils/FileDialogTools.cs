@@ -58,7 +58,7 @@ namespace CourseMod.Utils {
 			if (!_hasSetup) Setup();
 
 			var result = FileBrowser.PickFile(
-				initialPath ?? "",
+				initialPath.IsNullOrEmpty() ? "" : Path.GetDirectoryName(Path.GetFullPath(initialPath)),
 				I18N.Get("general-file-dialog-course-description"),
 				_courseAndZipExtensions,
 				I18N.Get("editor-file-dialog-open-course"));

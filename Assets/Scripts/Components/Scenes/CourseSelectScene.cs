@@ -376,13 +376,22 @@ namespace CourseMod.Components.Scenes {
 			var item = ChosenItem;
 			if (!item) return;
 
-			DeselectItem();
-
 			var path = item.Course.FilePath;
 			if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
 
+			RemoveCourse(item);
+		}
+
+		/// <summary>Deletes the course's files and removes its list item.</summary>
+		private void RemoveCourse(SelectLevelItem item) {
+			if (ChosenItem == item)
+				DeselectItem();
+
 			CourseCollection.UnregisterCourse(item.Course);
-			FileTools.DeleteCourse(path, ModDataStorage.CourseDirectory);
+
+			var path = item.Course.FilePath;
+			if (!string.IsNullOrEmpty(path) && File.Exists(path))
+				FileTools.DeleteCourse(path, ModDataStorage.CourseDirectory);
 
 			Destroy(item.gameObject);
 		}
@@ -429,15 +438,51 @@ namespace CourseMod.Components.Scenes {
 				var directoryName = Path.GetDirectoryName(path)!;
 				destinationDirectory = CourseCollection.ParseDestinationDirectory(Path.GetFileName(directoryName));
 				
-				ExportTools.CopyFiles(destinationDirectory, path);
-				
-				var course = CourseCollection.ReadSingleCourse(Path.Combine(destinationDirectory, Path.GetFileName(path)));
+				Course course;
+				try {
+					ExportTools.CopyFiles(destinationDirectory, path);
+					// CopyFiles always names the course file main.course
+					course = CourseCollection.ReadSingleCourse(Path.Combine(destinationDirectory, "main.course"));
+				} catch (Exception e) {
+					LogTools.Error($"Error importing course at {path}");
+					LogTools.Exception(e);
+					// the folder was created for this import only; don't leave a half-copied course behind
+					if (Directory.Exists(destinationDirectory))
+						Directory.Delete(destinationDirectory, true);
+					return;
+				}
+
 				SetupCourse(course, true);
 			}
 			return;
 
 			void SetupCourse(Course course, bool select) {
+				// Importing a course that's already installed (same Id, i.e. same level files) replaces the old
+				// copy. The new copy is already in place, so nothing is lost if this fails halfway.
+				// With a level file missing, the Id falls back to stored values and can collide with unrelated
+				// courses, so only replace when every level was found.
+				var id = course.Id;
+				var siblingIndex = -1;
+				var canReplace = course.Levels.All(l => File.Exists(l.AbsoluteFilePath));
+
+				foreach (var existing in canReplace
+					         ? coursesContainer.GetComponentsInChildren<SelectLevelItem>(true)
+					         : Array.Empty<SelectLevelItem>()) {
+					var existingPath = existing.Course.FilePath;
+					if (existing.Course.Id != id
+					    || !string.IsNullOrEmpty(existingPath) && FileTools.PathEquals(existingPath, course.FilePath))
+						continue;
+
+					LogTools.Log($"Import replaces course [{existing.Course.Name}] at {existing.Course.FilePath}");
+					siblingIndex = existing.transform.GetSiblingIndex();
+					RemoveCourse(existing);
+				}
+
+				CourseCollection.RegisterCourse(course);
+
 				var item = Instantiate(levelItemPrefab, coursesContainer);
+				if (siblingIndex >= 0)
+					item.transform.SetSiblingIndex(siblingIndex);
 
 				item.CourseSelect = this;
 				item.AssignCourse(course);

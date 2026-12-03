@@ -58,10 +58,15 @@ namespace CourseMod.Utils {
 
 			var parentDirectory = Path.GetDirectoryName(path);
 			
-			return fileRefs
-				.Select(f => StringTools.CombinePathNullable(parentDirectory, f))
-				.Concat(new[] {path})
-				.ToArray();
+			// The game tolerates missing decoration/audio files, so a course with one must still import and export.
+			var existing = new List<string>();
+			foreach (var file in fileRefs.Select(f => StringTools.CombinePathNullable(parentDirectory, f))) {
+				if (File.Exists(file)) existing.Add(file);
+				else LogTools.Warning($"Skipping missing file referenced by {path}: {file}");
+			}
+
+			existing.Add(path);
+			return existing.ToArray();
 			
 			return_empty:
 			return Array.Empty<string>();

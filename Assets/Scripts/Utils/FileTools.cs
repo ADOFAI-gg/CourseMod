@@ -87,7 +87,7 @@ namespace CourseMod.Utils {
 			Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) +
 			Path.DirectorySeparatorChar;
 
-		private static bool PathEquals(string a, string b) =>
+		internal static bool PathEquals(string a, string b) =>
 			string.Equals(WithTrailingSeparator(a), WithTrailingSeparator(b), PathComparison);
 
 		/// <summary>True when <paramref name="path"/> is <paramref name="parent"/> or somewhere below it.</summary>
