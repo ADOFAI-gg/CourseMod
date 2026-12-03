@@ -62,7 +62,7 @@ namespace CourseMod.Player {
 			Failed = false;
 
 			if (Index.Value + 1 >= LevelPlayers.Length) {
-				LogTools.LogWarning($"Index out of range; was given {Index.Value}");
+				LogTools.Warning($"Index out of range; was given {Index.Value}");
 				return;
 			}
 

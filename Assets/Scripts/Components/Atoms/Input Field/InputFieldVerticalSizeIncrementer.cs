@@ -51,7 +51,7 @@ namespace CourseMod.Components.Atoms.InputField {
 					else _previousText = value;
 					_layout.preferredHeight = Mathf.Max(desiredHeightPerLine, height);
 				} catch (Exception e) {
-					LogTools.LogException("Error on FieldValueChanged", e);
+					LogTools.Exception(e);
 				}
 			});
 		}

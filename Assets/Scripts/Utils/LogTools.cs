@@ -26,14 +26,6 @@ namespace CourseMod.Utils {
 			LogInternal(e, LogType.Exception, CallerFrame);
 		}
 
-		// kept for mods that call the pre-0.2 names
-		public static void LogWarning(object message) => LogInternal(message, LogType.Warning, CallerFrame);
-
-		public static void LogException(string key, Exception e) {
-			LogInternal($"[{key}] {e.GetType().Name} - {e.Message}", LogType.Error, CallerFrame);
-			Console.WriteLine(e.ToString());
-		}
-
 		private const LogType CriticalLogType = (LogType) 5;
 
 		private static void LogInternal(object message, LogType logType, int callerFrame) {

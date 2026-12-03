@@ -19,7 +19,8 @@ namespace CourseMod.DataModel {
             try {
                 paths = CourseCollection.GetCoursePaths(directory);
             } catch (Exception e) {
-                LogTools.LogException("Error finding courses", e);
+                LogTools.Error("Error finding courses");
+                LogTools.Exception(e);
                 yield break;
             }
 
@@ -29,7 +30,8 @@ namespace CourseMod.DataModel {
                 try {
                     course = CourseCollection.ReadSingleCourse(path);
                 } catch (Exception e) {
-                    LogTools.LogException($"Error reading course at {path}", e);
+                    LogTools.Error($"Error reading course at {path}");
+                    LogTools.Exception(e);
                     continue;
                 }
 
@@ -40,8 +42,8 @@ namespace CourseMod.DataModel {
                                 new LevelMeta(level.AbsoluteFilePath);
                         }
                     } catch (Exception e) {
-                        LogTools.LogException(
-                            $"Error loading level meta at {level.Path}", e);
+                        LogTools.Error($"Error loading level meta at {level.Path}");
+                        LogTools.Exception(e);
                         CourseCollection.LevelMetas.TryAdd(level.Path, null);
                     }
 
@@ -65,8 +67,8 @@ namespace CourseMod.DataModel {
                     if (!courseSelect.ChosenItem)
                         courseSelect.SelectItem(item);
                 } catch (Exception e) {
-                    LogTools.LogException(
-                        $"Error setting up course at {path}", e);
+                    LogTools.Error($"Error setting up course at {path}");
+                    LogTools.Exception(e);
                 }
 
                 yield return null;

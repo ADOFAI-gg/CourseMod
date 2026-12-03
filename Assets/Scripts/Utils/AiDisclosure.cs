@@ -35,7 +35,8 @@ namespace CourseMod.Utils {
 				var path = Path.Combine(modPath, FileName);
 				_rows = File.Exists(path) ? Parse(File.ReadAllLines(path)) : Array.Empty<Row>();
 			} catch (Exception e) {
-				LogTools.LogException($"Failed to read {FileName}", e);
+				LogTools.Error($"Failed to read {FileName}");
+				LogTools.Exception(e);
 				_rows = Array.Empty<Row>();
 			}
 		}

@@ -416,7 +416,8 @@ namespace CourseMod.Components.Scenes {
 						SetupCourse(course, first);
 						first = false;
 					} catch (Exception e) {
-						LogTools.LogException("Error reading course at path " + currentCoursePath, e);
+						LogTools.Error("Error reading course at path " + currentCoursePath);
+						LogTools.Exception(e);
 						try {
 							File.Delete(currentCoursePath);
 						} catch (Exception) {

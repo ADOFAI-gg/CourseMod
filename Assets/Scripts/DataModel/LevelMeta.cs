@@ -25,7 +25,8 @@ namespace CourseMod.DataModel {
 				try {
 					GameplayChecksum = ChecksumTools.ComputeGameplayChecksum(levelDict)?.Hash;
 				} catch (Exception e) {
-					LogTools.LogException("Error computing gameplay checksum for level at " + path, e);
+					LogTools.Error("Error computing gameplay checksum for level at " + path);
+					LogTools.Exception(e);
 				}
 			}
 		}
