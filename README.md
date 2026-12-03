@@ -3,6 +3,9 @@
 ![image](./docs/banner.png)
 <sup><sub>Carefully drawn by [CrackThrough](https://github.com/CrackThrough).</sub></sup>
 
+> **AI use:** Minor AI use in code, commit messages and player docs; Major AI use in contributor docs; No AI in art, text and audio.
+> See [AI-DISCLOSURE.md](AI-DISCLOSURE.md) for details per field.
+
 ## Description
 A mod for the game [“A Dance of Fire and Ice”](https://store.steampowered.com/app/977950/A_Dance_of_Fire_and_Ice/).
 
