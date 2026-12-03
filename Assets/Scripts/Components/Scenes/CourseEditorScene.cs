@@ -242,7 +242,30 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void Update() {
+			CheckBackgroundClick();
 			CheckKeyShortCuts();
+		}
+
+		private readonly List<RaycastResult> _raycastResults = new();
+
+		// clicking anything that isn't interactive (empty list area, panel backgrounds) clears the level selection
+		private void CheckBackgroundClick() {
+			if (!Input.GetMouseButtonDown(0) || ActiveBackdropExists)
+				return;
+
+			var eventSystem = EventSystem.current;
+			if (!eventSystem)
+				return;
+
+			_raycastResults.Clear();
+			eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = Input.mousePosition }, _raycastResults);
+
+			foreach (var hit in _raycastResults) {
+				if (hit.gameObject.GetComponentInParent<Selectable>() || hit.gameObject.GetComponentInParent<EditorLevelItem>())
+					return;
+			}
+
+			levelList.DeselectAllLevels();
 		}
 
 		private void CheckKeyShortCuts() {
