@@ -16,7 +16,7 @@ and even allow other mod developers to arbitrarily open any courses.
 More of that on the [wiki](https://github.com/ADOFAI-gg/CourseMod/wiki).
 
 ## Overview
-- Uses Unity 6000.3.21f1 (must be in sync with the game)
+- Uses Unity 6000.3.25f1 (must be in sync with the game)
 - Uses [Harmony 2](https://harmony.pardeike.net/)
 - UnityModManager and Harmony are bundled in [/Assets/Plugins](Assets/Plugins) instead of being imported from the game,
   since a Linux install may load UMM through BepInEx (e.g. `BepInEx.UMMLoader`, whose UMM build references BepInEx and HarmonyX).
