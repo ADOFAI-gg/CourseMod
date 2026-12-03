@@ -26,6 +26,8 @@ namespace CourseMod.Utils {
 		private static Row[] _rows = Array.Empty<Row>();
 		private static string _url;
 
+		private static bool _extended;
+
 		public static void Load(string modPath, string repositoryUrl) {
 			_url = string.IsNullOrEmpty(repositoryUrl) ? null : $"{repositoryUrl.TrimEnd('/')}/blob/main/{FileName}";
 
@@ -75,10 +77,14 @@ namespace CourseMod.Utils {
 		}
 
 		public static void DrawGUI() {
-			GUILayout.Label("<b>AI use disclosure</b> (7th Beat Games UGC rules)");
+			if (GUILayout.Button($"<b>{(_extended ? "Hide" : "Show")} AI Use Details</b> (According to 7th Beat Games UGC Rules)")) {
+				_extended = !_extended;
+			}
+
+			if (!_extended) return;
 
 			if (_rows.Length == 0)
-				GUILayout.Label($"{FileName} is missing from the mod folder; see the mod's repository.");
+				GUILayout.Label($"{FileName} is missing from the mod folder; see the mod's repository instead.");
 
 			foreach (var row in _rows) {
 				using (new GUILayout.HorizontalScope()) {
@@ -87,8 +93,14 @@ namespace CourseMod.Utils {
 				}
 			}
 
-			if (_url != null && GUILayout.Button("Details", GUILayout.ExpandWidth(false)))
-				Application.OpenURL(_url);
+			if (_url != null)
+			{
+				if (GUILayout.Button("Open details in browser", GUILayout.ExpandWidth(false)))
+					Application.OpenURL(_url);
+
+				if (GUILayout.Button("Copy link", GUILayout.ExpandWidth(false)))
+					GUIUtility.systemCopyBuffer = _url;
+			}
 		}
 	}
 }
