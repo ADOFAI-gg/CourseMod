@@ -381,11 +381,8 @@ namespace CourseMod.Components.Scenes {
 			var path = item.Course.FilePath;
 			if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
 
-			if (CourseCollection.CourseRecords.TryGetValue(path, out _))
-				CourseCollection.UnregisterCourse(item.Course);
-
-			File.Delete(path);
-			Directory.Delete(Path.GetDirectoryName(path)!, true);
+			CourseCollection.UnregisterCourse(item.Course);
+			FileTools.DeleteCourse(path, ModDataStorage.CourseDirectory);
 
 			Destroy(item.gameObject);
 		}
