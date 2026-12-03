@@ -990,10 +990,13 @@ namespace CourseMod.Components.Scenes {
 
 			var level = course.Levels[levelIndex];
 
-			if (level.CutsceneFile != null)
+			if (level.CutsceneFile != null && CourseTools.CutscenesSupported)
 				CourseCutsceneScene.BeginCutscene(level.CutsceneFile, StartLevel);
-
-			else StartLevel();
+			else {
+				if (level.CutsceneFile != null)
+					LogTools.Warning($"Skipping the cutscene of level {levelIndex}: cutscenes aren't supported yet");
+				StartLevel();
+			}
 
 			return;
 

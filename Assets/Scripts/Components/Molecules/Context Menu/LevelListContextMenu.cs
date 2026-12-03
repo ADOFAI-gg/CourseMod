@@ -251,6 +251,8 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 			protected override ItemStatus Validate() {
 				var items = Handler.levelList.SelectedLevels;
 
+				if (!CourseTools.CutscenesSupported) return ItemStatus.Hide;
+
 				return items.All(e => e.levelData.CutsceneFile == null)
 					? items.Length == 1
 						? ItemStatus.Show
@@ -293,6 +295,8 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				var items = Handler.levelList.SelectedLevels;
+
+				if (!CourseTools.CutscenesSupported) return ItemStatus.Hide;
 
 				return items.Any(e => e.levelData.CutsceneFile != null)
 					? items.Length == 1
