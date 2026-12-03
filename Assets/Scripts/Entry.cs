@@ -67,7 +67,7 @@ namespace CourseMod {
 				Harmony.PatchAll();
 				ModEntry.Info.DisplayName += " <b>(Ctrl + Shift + , (Comma))</b>";
 			} else {
-				Harmony.UnpatchSelf();
+				Harmony.UnpatchAll(Harmony.Id);
 				ModEntry.Info.DisplayName = _initialDisplayName;
 			}
 
