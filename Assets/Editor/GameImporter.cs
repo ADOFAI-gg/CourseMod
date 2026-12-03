@@ -19,7 +19,10 @@ namespace CourseMod.Editor {
 		private const string GameImportScheduledKey = "ADOFAI_ModdingToolkit:ImportScheduled";
 
 		private static readonly string[] BlacklistedAssemblyNames = {
-			"BepInEx.Harmony.dll", "RuntimeUnityEditor.Core.dll", "RuntimeUnityEditor.Bepin5.dll"
+			"BepInEx.Harmony.dll", "RuntimeUnityEditor.Core.dll", "RuntimeUnityEditor.Bepin5.dll",
+			// UMM and Harmony are committed in Assets/Plugins; skip the game's copies,
+			// incl. BepInEx.UMMLoader's UMM (references BepInEx) and BepInEx's HarmonyX and its interop shims
+			"UnityModManager.dll", "dnlib.dll", "0Harmony.dll", "0Harmony20.dll", "HarmonyXInterop.dll"
 		};
 
 		static GameImporter() {
@@ -98,7 +101,8 @@ namespace CourseMod.Editor {
 
 			CreatePackage();
 			CopyAssemblies();
-			AssetDatabase.Refresh();
+			UnityEditor.PackageManager.Client.Resolve();
+			AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
 
 			Debug.Log("");
 		}
@@ -125,17 +129,9 @@ namespace CourseMod.Editor {
 
 			var assemblyNames = (from path in assemblyPaths select Path.GetFileName(path)).ToList();
 			var managedDir = Path.Combine(DataPath, "Managed");
-			var bepInExDir = Path.Combine(ModdingRoot, "BepInEx");
-
-			var dirs = new[] { managedDir, bepInExDir };
-
-			foreach (var dir in dirs) {
-				if (!Directory.Exists(dir)) continue;
-
-				var files = Directory.GetFiles(dir, "*.dll", SearchOption.AllDirectories);
-				foreach (var file in files) {
+			if (Directory.Exists(managedDir)) {
+				foreach (var file in Directory.GetFiles(managedDir, "*.dll", SearchOption.AllDirectories))
 					CopyFile(file, assemblyNames);
-				}
 			}
 
 			var pluginsDir = Path.Combine(DataPath, "Plugins");
