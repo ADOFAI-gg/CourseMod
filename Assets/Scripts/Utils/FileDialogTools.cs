@@ -76,6 +76,8 @@ namespace CourseMod.Utils {
 				_courseExtensions,
 				I18N.Get("editor-file-dialog-save-course"));
 
+			if (string.IsNullOrEmpty(result)) return null; // cancelled
+
 			if (!result.EndsWith(".course")) {
 				result += ".course";
 			}
@@ -92,6 +94,8 @@ namespace CourseMod.Utils {
 				I18N.Get("general-file-dialog-course-description"),
 				_zipExtensions,
 				I18N.Get("editor-file-dialog-save-course"));
+
+			if (string.IsNullOrEmpty(result)) return null; // cancelled
 
 			if (!result.EndsWith(".zip")) {
 				result += ".zip";
