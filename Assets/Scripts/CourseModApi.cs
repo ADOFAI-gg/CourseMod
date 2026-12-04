@@ -19,23 +19,33 @@ namespace CourseMod {
 	/// </remarks>
 	[PublicAPI]
 	public static class CourseModApi {
-		/// <summary>The installed CourseMod's version (pre-release labels dropped), or null before it's loaded.</summary>
+		/// <summary>
+		/// The installed CourseMod's version (pre-release labels dropped), or null before it's loaded.
+		/// </summary>
 		[CanBeNull]
 		public static Version Version => Entry.ModEntry?.Version;
 
-		/// <summary>The course being played, or null when no course is running.</summary>
+		/// <summary>
+		/// The course being played, or null when no course is running.
+		/// </summary>
 		[CanBeNull]
 		public static CoursePlayer CurrentSession => CourseSession.Current?.Player;
 
 		public static bool IsCourseRunning => CurrentSession != null;
 
-		/// <summary>Raised when a course starts, before its first level loads.</summary>
+		/// <summary>
+		/// Raised when a course starts, before its first level loads.
+		/// </summary>
 		public static event Action<CoursePlayer> SessionStarted;
 
-		/// <summary>Raised when a level of the running course finishes, cleared or failed.</summary>
+		/// <summary>
+		/// Raised when a level of the running course finishes, cleared or failed.
+		/// </summary>
 		public static event Action<CourseLevelPlayRecord> LevelFinished;
 
-		/// <summary>Raised when a course attempt ends (cleared or failed). A session can hold several attempts.</summary>
+		/// <summary>
+		/// Raised when a course attempt ends (cleared or failed). A session can hold several attempts.
+		/// </summary>
 		public static event Action<CourseResult> CourseEnded;
 
 		/// <summary>
@@ -44,16 +54,22 @@ namespace CourseMod {
 		/// </summary>
 		public static event Action<CoursePlayer> SessionEnded;
 
-		/// <summary>Reads a .course file. Level paths are resolved relative to it.</summary>
+		/// <summary>
+		/// Reads a .course file. Level paths are resolved relative to it.
+		/// </summary>
 		public static Course ReadCourse(string courseFilePath) => CourseCollection.ReadSingleCourse(courseFilePath);
 
-		/// <summary>Starts playing <paramref name="course"/>.</summary>
+		/// <summary>
+		/// Starts playing <paramref name="course"/>.
+		/// </summary>
 		/// <param name="returnSceneName">The scene to go back to when the player leaves; level select if null.</param>
 		public static void BeginCourse(Course course, [CanBeNull] string returnSceneName = null) {
 			CourseTransitionScene.BeginCourse(new CoursePlayer(course), returnSceneName);
 		}
 
-		/// <summary>The checksum of the course's levels and settings, stored in every play record.</summary>
+		/// <summary>
+		/// The checksum of the course's levels and settings, stored in every play record.
+		/// </summary>
 		public static string ComputeCourseChecksum(Course course) => ChecksumTools.ComputeCourseChecksum(course).Hash;
 
 		/// <summary>

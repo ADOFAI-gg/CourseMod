@@ -19,7 +19,9 @@ namespace CourseMod.Patches {
 
 		[CanBeNull] private static CourseSession Session => CourseSession.Current;
 
-		/// <summary>The running course's player, or null. Use <see cref="CourseModApi.CurrentSession"/> instead.</summary>
+		/// <summary>
+		/// The running course's player, or null. Use <see cref="CourseModApi.CurrentSession"/> instead.
+		/// </summary>
 		[CanBeNull]
 		public static CoursePlayer CurrentCoursePlayer => CourseSession.Current?.Player;
 

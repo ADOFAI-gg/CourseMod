@@ -90,7 +90,9 @@ namespace CourseMod.Utils {
 		internal static bool PathEquals(string a, string b) =>
 			string.Equals(WithTrailingSeparator(a), WithTrailingSeparator(b), PathComparison);
 
-		/// <summary>True when <paramref name="path"/> is <paramref name="parent"/> or somewhere below it.</summary>
+		/// <summary>
+		/// True when <paramref name="path"/> is <paramref name="parent"/> or somewhere below it.
+		/// </summary>
 		private static bool IsSameOrInside(string path, string parent) =>
 			WithTrailingSeparator(path).StartsWith(WithTrailingSeparator(parent), PathComparison);
 	}

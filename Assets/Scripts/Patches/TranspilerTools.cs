@@ -12,7 +12,9 @@ namespace CourseMod.Patches {
 	/// fail that patch class, which <see cref="Entry"/> logs.
 	/// </summary>
 	internal static class TranspilerTools {
-		/// <summary>Replaces every call to <paramref name="target"/> with a call to the static <paramref name="replacement"/>.</summary>
+		/// <summary>
+		/// Replaces every call to <paramref name="target"/> with a call to the static <paramref name="replacement"/>.
+		/// </summary>
 		/// <remarks>
 		/// The replacement takes the same arguments; for an instance method, the instance comes first. Labels and
 		/// exception blocks stay on the instruction.

@@ -88,10 +88,7 @@ namespace CourseMod.Patches {
 
 			private class EmptyEnumerator : IEnumerator {
 				public bool MoveNext() => false;
-
-				public void Reset() {
-				}
-
+				public void Reset() { }
 				public object Current => null;
 			}
 		}

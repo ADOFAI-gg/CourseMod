@@ -380,7 +380,9 @@ namespace CourseMod.Components.Scenes {
 			RemoveCourse(item);
 		}
 
-		/// <summary>Deletes the course's files and removes its list item.</summary>
+		/// <summary>
+		/// Deletes the course's files and removes its list item.
+		/// </summary>
 		private void RemoveCourse(SelectLevelItem item) {
 			if (ChosenItem == item)
 				DeselectItem();

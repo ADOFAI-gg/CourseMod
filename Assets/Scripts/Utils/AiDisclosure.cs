@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using JetBrains.Annotations;
 using UnityEngine;
 
 namespace CourseMod.Utils {
@@ -10,6 +11,7 @@ namespace CourseMod.Utils {
 	/// as required by 7th Beat Games' UGC rules. The file is the single source of truth.
 	/// </summary>
 	internal static class AiDisclosure {
+		[UsedImplicitly]
 		public const string FileName = "AI-DISCLOSURE.md";
 		private const string TableHeading = "## Per field";
 
@@ -41,7 +43,9 @@ namespace CourseMod.Utils {
 			}
 		}
 
-		/// <summary>Reads the rows of the markdown table under <see cref="TableHeading"/>, skipping its header.</summary>
+		/// <summary>
+		/// Reads the rows of the markdown table under <see cref="TableHeading"/>, skipping its header.
+		/// </summary>
 		internal static Row[] Parse(IEnumerable<string> lines) {
 			var rows = new List<Row>();
 			var inSection = false;

@@ -28,7 +28,9 @@ namespace CourseMod.DataModel {
 		[JsonIgnore, CanBeNull]
 		public LevelMeta LevelMeta => CourseCollection.GetLevelMeta(AbsoluteFilePath);
 
-		/// <summary>Re-reads the level file, bypassing the cache, and copies its checksums into this value.</summary>
+		/// <summary>
+		/// Re-reads the level file, bypassing the cache, and copies its checksums into this value.
+		/// </summary>
 		[CanBeNull]
 		public LevelMeta RefreshLevelMeta() {
 			var result = CourseCollection.GetLevelMeta(AbsoluteFilePath, forceRefresh: true);

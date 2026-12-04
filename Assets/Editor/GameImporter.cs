@@ -114,7 +114,7 @@ namespace CourseMod.Editor {
 			UnityEditor.PackageManager.Client.Resolve();
 			AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
 
-			Debug.Log("");
+			Debug.Log("Import complete");
 		}
 
 		private void CreatePackage() {
