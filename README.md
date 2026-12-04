@@ -3,7 +3,7 @@
 ![image](./docs/banner.png)
 <sup><sub>Carefully drawn by [CrackThrough](https://github.com/CrackThrough).</sub></sup>
 
-> **AI use:** Minor AI use in code, commit messages and player docs; Major AI use in contributor docs; No AI in art, text and audio.
+> **AI use:** Minor AI use in code, commit messages and player docs; Major AI use in contributor docs and repo tooling; No AI in art, text and audio.
 > See [AI-DISCLOSURE.md](AI-DISCLOSURE.md) for details per field.
 
 ## Description
