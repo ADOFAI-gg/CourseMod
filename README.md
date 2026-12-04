@@ -32,6 +32,12 @@ Your mod binds to whatever CourseMod the player has installed, so require a mini
   from the [UMM installer](https://adof.ai/umm).
 - Build options available at `Project Tools` under Unity Editor’s `Modding` ribbon menu.
 
+## Code style
+The style lives in [`.editorconfig`](.editorconfig), and [`tools/format.sh`](tools/format.sh) applies it with
+`dotnet format` (needs the .NET SDK). Turn on the hooks once per clone with `git config core.hooksPath .githooks`:
+the pre-commit hook then rejects staged C# files that need formatting, and `.githooks` also carries the Git LFS hooks.
+After editing code inside `#if DEBUG`, `#if UNITY_EDITOR` or a platform branch, run `tools/format.sh --all-defines`.
+
 ## License
 LGPL 3.0; Refer to [LICENSE](LICENSE).
 
