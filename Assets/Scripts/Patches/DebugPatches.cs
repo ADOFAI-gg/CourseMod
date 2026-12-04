@@ -4,9 +4,11 @@ using CourseMod.DataModel;
 using CourseMod.Utils;
 using HarmonyLib;
 
+// ReSharper disable InconsistentNaming
+
 namespace CourseMod.Patches {
 	internal static class DebugPatches {
-		private static DebugSettings DebugSettings => ModDataStorage.PlayerSettings.DebugSettings;
+		// private static DebugSettings DebugSettings => ModDataStorage.PlayerSettings.DebugSettings;
 
 		[HarmonyPatch(typeof(scnGame), "LoadLevel")]
 		private static class ShowChecksumInfo {

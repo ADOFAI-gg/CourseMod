@@ -192,13 +192,7 @@ csharp_space_between_square_brackets = false
 csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = true
 
-[Assets/Scripts/Patches/**.cs]
-dotnet_diagnostic.IDE0051.severity = none
-resharper_unused_type_global_highlighting = none
-resharper_unused_type_local_highlighting = none
-resharper_unused_member_local_highlighting = none
-resharper_inconsistent_naming_highlighting = none
-resharper_redundant_assignment_highlighting = none
+# Harmony patches: see Assets/Scripts/Patches/.editorconfig.
 
 # Third-party code keeps its upstream style: no cleanup, no inspections.
 [{Assets/Plugins/**,Assets/Scripts/Plugins/**}]

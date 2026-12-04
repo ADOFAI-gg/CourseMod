@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ReSharper/Rider external annotations for the bundled Harmony. Not part of upstream Harmony: CourseMod adds it.
+  A [HarmonyPatch] class is used implicitly, with its members (Prefix, Postfix, Transpiler, ...): Harmony finds
+  them by reflection, so the IDE no longer flags them as unused. 3 = ImplicitUseTargetFlags.WithMembers.
+  Rider reads this file because it sits next to 0Harmony.dll and is named after the assembly.
+-->
+<assembly name="0Harmony">
+	<member name="T:HarmonyLib.HarmonyPatch">
+		<attribute ctor="M:JetBrains.Annotations.MeansImplicitUseAttribute.#ctor(JetBrains.Annotations.ImplicitUseTargetFlags)">
+			<argument>3</argument>
+		</attribute>
+	</member>
+</assembly>

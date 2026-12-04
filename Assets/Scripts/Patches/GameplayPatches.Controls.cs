@@ -5,6 +5,8 @@ using CourseMod.Player;
 using HarmonyLib;
 using UnityEngine;
 
+// ReSharper disable InconsistentNaming
+
 namespace CourseMod.Patches {
 	// Pause, restart and quit during a course: the game's pause menu is replaced by the course end screen.
 	public static partial class GameplayPatches {

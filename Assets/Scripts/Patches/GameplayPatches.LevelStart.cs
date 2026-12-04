@@ -7,6 +7,8 @@ using DG.Tweening;
 using HarmonyLib;
 using JetBrains.Annotations;
 
+// ReSharper disable InconsistentNaming
+
 namespace CourseMod.Patches {
 	// Loading and starting course levels: the course loads each level itself, skips the "press any key" prompt
 	// and holds the level back while the transition scene counts down.

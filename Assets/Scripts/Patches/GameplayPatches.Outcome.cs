@@ -8,6 +8,8 @@ using HarmonyLib;
 using MonsterLove.StateMachine;
 using UnityEngine;
 
+// ReSharper disable InconsistentNaming
+
 namespace CourseMod.Patches {
 	// How a level ends: hits feed the constraint checker, a death fails the course, and a win advances to the next
 	// level or the end screen.
