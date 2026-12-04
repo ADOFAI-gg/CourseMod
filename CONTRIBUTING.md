@@ -197,8 +197,9 @@ Then add your machine's specifics: the path to the `unity` binary, your game fol
 require mods to disclose how much generative AI was involved, per field. [`AI-DISCLOSURE.md`](AI-DISCLOSURE.md)
 is the source of truth, and the "AI use" line at the top of the README summarizes it.
 
-- If you contribute work made with AI, add a `Co-Authored-By` trailer for the AI to the commit (the counts come
-  from those trailers) and update the "where" column of that field's row. The maintainer decides the tags.
+- Add a `Co-Authored-By` trailer for the AI whenever it produced any part of the commit: the change, the message,
+  or both. The trailers are the only record of AI involvement, and the counts come from them.
+- Update the "where" column of the row for each field the AI work touched. The maintainer decides the tags.
 - The build ships `AI-DISCLOSURE.md` next to the DLL, and `Utils/AiDisclosure.cs` shows the first two columns of
   the table under `## Per field` in the UMM mod settings. Keep that heading and the table layout.
 
