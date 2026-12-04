@@ -76,10 +76,10 @@ namespace CourseMod.Utils {
 				Setup();
 				if (!I18NObjects.TryGetValue(_selectedLanguage, out obj)) return key;
 				message = obj.Context.GetMessage(key);
-				if (message == null)
+				if (message == null) return key;
+#else
+				return key;
 #endif
-
-					return key;
 			}
 
 			return obj.Context.Format(message, parameters);

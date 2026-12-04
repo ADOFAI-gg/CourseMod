@@ -73,7 +73,7 @@ namespace CourseMod.Editor {
 						foreach (var file in Directory.GetFiles(task.Result, "*", SearchOption.AllDirectories)) {
 							var entryName = Path.Combine(ModInfo.Info.Id, Path.GetRelativePath(task.Result, file))
 								.Replace('\\', '/');
-							
+
 							archive.CreateEntryFromFile(file, entryName);
 						}
 					}

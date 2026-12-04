@@ -227,7 +227,7 @@ namespace CourseMod.Components.Scenes {
 			var now = DateTime.Now;
 
 			if ((now - lastCopyrightNotice).TotalDays >= 28 &&
-			    (now.Month != lastCopyrightNotice.Month || now.Day >= lastCopyrightNotice.Day)) {
+				(now.Month != lastCopyrightNotice.Month || now.Day >= lastCopyrightNotice.Day)) {
 				Popup popup = OpenPopup(EditorPopupType.CopyrightNotice);
 				popup.OnceAction.AddListener(action => {
 					if (action == Popup.PopupActionType.Confirm)
@@ -471,7 +471,7 @@ namespace CourseMod.Components.Scenes {
 			courseFilename.text = Path.GetFileName(LastOpenedCoursePath);
 
 			countdownSecondsField.inputField.SetTextWithoutNotify(settings.CountdownSeconds?.ToString() ??
-			                                                      string.Empty);
+																  string.Empty);
 			accuracyConstraintField.inputFieldStyle.inputField.SetTextWithoutNotify(
 				(settings.AccuracyConstraint * 100)?.ToString() ?? string.Empty);
 			deathConstraintField.inputFieldStyle.inputField.SetTextWithoutNotify(settings.DeathConstraint?.ToString() ??
@@ -551,7 +551,7 @@ namespace CourseMod.Components.Scenes {
 #if DEBUG
 			course.GenerateReadonlyLevelsInfo();
 #endif
-			
+
 			CurrentCourse = course;
 			File.WriteAllText(LastOpenedCoursePath!, JsonConvert.SerializeObject(CurrentCourse, Formatting.Indented));
 
@@ -566,9 +566,9 @@ namespace CourseMod.Components.Scenes {
 			RunWithUnsavedCheck(EditorPopupType.UnsavedContinue, () => {
 				var course = GetCourseWithAssertion();
 				var courseDirectory = Path.GetDirectoryName(course.FilePath)!;
-				
+
 				var exportPath = FileDialogTools.ExportCourseFileDialog(StringTools.CombinePathNullable(courseDirectory, course.GetDefaultExportFilename()));
-				
+
 				if (string.IsNullOrEmpty(exportPath))
 					return;
 
@@ -699,7 +699,7 @@ namespace CourseMod.Components.Scenes {
 
 			var course = GetCourseWithAssertion();
 			course.Levels = courseLevels;
-			
+
 			DOTween.KillAll();
 			CourseTransitionScene.BeginCourse(new(course), SCENE_NAME);
 		}

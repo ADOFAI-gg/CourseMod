@@ -41,19 +41,17 @@ namespace CourseMod.Editor {
 		public static bool ValidateGamePath(string gamePath, bool interactive = true) {
 			var filename = Path.GetFileName(gamePath);
 #if UNITY_EDITOR_OSX
-            if (filename == "ADanceOfFireAndIce.app" && Directory.Exists(gamePath))
-            {
-                return true;
-            }
+			if (filename == "ADanceOfFireAndIce.app" && Directory.Exists(gamePath)) {
+				return true;
+			}
 #elif UNITY_EDITOR_LINUX
 			if (filename == "ADanceOfFireAndIce" && File.Exists(gamePath)) {
 				return true;
 			}
 #else
-            if (filename == "A Dance of Fire and Ice.exe" && File.Exists(gamePath))
-            {
-                return true;
-            }
+			if (filename == "A Dance of Fire and Ice.exe" && File.Exists(gamePath)) {
+				return true;
+			}
 #endif
 			if (interactive)
 				EditorUtility.DisplayDialog("Invalid file", "Please select valid adofai executable file", "OK");
@@ -68,20 +66,20 @@ namespace CourseMod.Editor {
 			}
 
 #if UNITY_EDITOR_OSX
-            GamePath = gamePath;
-            GameExecutable = gamePath;
-            ModdingRoot = Path.GetDirectoryName(gamePath);
-            DataPath = Path.Combine(gamePath, "Contents", "Resources", "Data");
+			GamePath = gamePath;
+			GameExecutable = gamePath;
+			ModdingRoot = Path.GetDirectoryName(gamePath);
+			DataPath = Path.Combine(gamePath, "Contents", "Resources", "Data");
 #elif UNITY_EDITOR_LINUX
 			GamePath = Path.GetDirectoryName(gamePath)!;
 			GameExecutable = gamePath;
 			ModdingRoot = GamePath;
 			DataPath = Path.Combine(GamePath, "ADanceOfFireAndIce_Data");
 #else
-            GamePath = Path.GetDirectoryName(gamePath)!;
-            GameExecutable = gamePath;
-            ModdingRoot = GamePath;
-            DataPath = Path.Combine(GamePath, "A Dance of Fire and Ice_Data");
+			GamePath = Path.GetDirectoryName(gamePath)!;
+			GameExecutable = gamePath;
+			ModdingRoot = GamePath;
+			DataPath = Path.Combine(GamePath, "A Dance of Fire and Ice_Data");
 #endif
 		}
 
@@ -96,9 +94,9 @@ namespace CourseMod.Editor {
 				Debug.LogWarning("Package already exists, overwriting in place. Restart the editor if assemblies fail to reload.");
 			} else if (Directory.Exists(_packagePath) && !scheduled) {
 				if (EditorUtility.DisplayDialog("Package already exists",
-					    "The package is already created. You should restart the editor after deleting the package to properly load it. Do you want to restart unity editor?",
-					    "OK",
-					    "Cancel")) {
+						"The package is already created. You should restart the editor after deleting the package to properly load it. Do you want to restart unity editor?",
+						"OK",
+						"Cancel")) {
 					Directory.Delete(_packagePath, true);
 					EditorPrefs.SetBool(GameImportScheduledKey, true);
 					AssetDatabase.SaveAssets();
@@ -163,8 +161,7 @@ namespace CourseMod.Editor {
 			}
 		}
 
-		private void CopyFile(string file, List<string> assemblyNames)
-		{
+		private void CopyFile(string file, List<string> assemblyNames) {
 			var name = Path.GetFileName(file);
 			if (assemblyNames.Contains(name)) return;
 			if (BlacklistedAssemblyNames.Contains(name)) return;

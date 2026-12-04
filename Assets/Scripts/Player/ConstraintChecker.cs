@@ -65,8 +65,8 @@ namespace CourseMod.Player {
 		private Observable<T> ObserveStat<T>(Func<LevelPlayerStats, Observable<T>> select) =>
 			_coursePlayer.CurrentLevelPlayer
 				.Select(x => x == null
-					             ? Observable.Empty<T>()
-					             : select(x.Stats))
+								 ? Observable.Empty<T>()
+								 : select(x.Stats))
 				.Switch();
 
 		private void CheckConstraints() {
@@ -82,7 +82,7 @@ namespace CourseMod.Player {
 			var violated = new List<ConstraintType>();
 
 			if (_accuracyConstraint is { } accuracy && !level.DisableAccuracyConstraint &&
-			    levelPlayer.Stats.MaxPossibleXAccuracy.CurrentValue < accuracy)
+				levelPlayer.Stats.MaxPossibleXAccuracy.CurrentValue < accuracy)
 				violated.Add(ConstraintType.Accuracy);
 
 			if (_hasDeathConstraint && !level.DisableDeathConstraint && _deathConstraint.Value <= 0)

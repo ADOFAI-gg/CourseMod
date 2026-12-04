@@ -31,17 +31,16 @@ namespace CourseMod.Patches {
 		[HarmonyPatch(typeof(StateBehaviour), "ChangeState", typeof(Enum))]
 		private static class ControllerStateTracker {
 			public static States FutureState;
-			
-			private static void Postfix(StateBehaviour __instance, Enum newState) 
-			{
+
+			private static void Postfix(StateBehaviour __instance, Enum newState) {
 				if (__instance is not scrController) return;
 				if (newState is not States state) return;
-				
+
 				FutureState = state;
 			}
 		}
 
-		
+
 		[HarmonyPatch(typeof(scrController), "FailAction")]
 		private static class CourseFailDetector {
 			private static void Postfix() {
@@ -151,7 +150,7 @@ namespace CourseMod.Patches {
 				var maxLevelIndex = coursePlayer.LevelPlayers.Length - 1;
 
 				if (!RDInput.mainPress &&
-				    (secondsSinceWon < NextLevelAwaitTime || levelIndex == maxLevelIndex))
+					(secondsSinceWon < NextLevelAwaitTime || levelIndex == maxLevelIndex))
 					return;
 
 				session.WonTime = float.PositiveInfinity;

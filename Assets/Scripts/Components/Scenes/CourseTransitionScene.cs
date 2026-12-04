@@ -246,15 +246,15 @@ namespace CourseMod.Components.Scenes {
 
 			UpdateCountdown();
 			UpdateContentScreen();
-			
-			#if DEBUG
+
+#if DEBUG
 			if (Application.isPlaying) {
 				var ctrl = RDInput.holdingControl;
 
 				if (ctrl) {
 					if (Input.GetKeyDown(KeyCode.N)) {
 						_coursePlayer.CurrentLevelPlayer.CurrentValue.Complete();
-						
+
 						if (!_coursePlayer.IsOnLastLevel.CurrentValue)
 							_coursePlayer.NextLevel();
 					}
@@ -262,19 +262,18 @@ namespace CourseMod.Components.Scenes {
 					if (Input.GetKeyDown(KeyCode.M)) {
 						var maxIndex = _coursePlayer.LevelPlayers.Length - 2;
 						var iterated = false;
-						
-						for (var i = _coursePlayer.Index.CurrentValue; i < maxIndex; i++) 
-						{
+
+						for (var i = _coursePlayer.Index.CurrentValue; i < maxIndex; i++) {
 							_coursePlayer.LevelPlayers[i].Complete();
 							iterated = true;
 						}
-						
-						if (iterated) 
+
+						if (iterated)
 							_coursePlayer.NextLevel();
 					}
 				}
 			}
-			#endif 
+#endif
 
 			var mainPress =
 #if UNITY_EDITOR
@@ -652,7 +651,7 @@ namespace CourseMod.Components.Scenes {
 			var totalMargins = finalCourseResult.TotalHitMargins;
 			var totalFloors = finalCourseResult.TotalFloors;
 			var previousPlayRecord = course.GetPlayRecord();
-			var personalBest = previousPlayRecord == null || (previousPlayRecord is {} r && r.TotalAccuracy < totalAccuracy);
+			var personalBest = previousPlayRecord == null || (previousPlayRecord is { } r && r.TotalAccuracy < totalAccuracy);
 
 			endMenuTotalAccuracyText.text = totalAccuracy
 				.ToAccuracyNotation()

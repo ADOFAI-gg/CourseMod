@@ -36,8 +36,8 @@ namespace CourseMod.Utils {
 
 			lock (LevelMetas) {
 				if (!forceRefresh
-				    && LevelMetaWriteTimes.TryGetValue(key, out var cachedTime) && cachedTime == writeTime
-				    && LevelMetas.TryGetValue(key, out var cached))
+					&& LevelMetaWriteTimes.TryGetValue(key, out var cachedTime) && cachedTime == writeTime
+					&& LevelMetas.TryGetValue(key, out var cached))
 					return cached;
 
 				LevelMeta meta = null;
@@ -89,7 +89,7 @@ namespace CourseMod.Utils {
 				var level = result.Levels[i];
 				level.AbsoluteFilePath = Path.Combine(courseDirectory, level.Path);
 
-				if(resetHash) level.GameplayChecksum = null;
+				if (resetHash) level.GameplayChecksum = null;
 
 				result.Levels[i] = level;
 			}

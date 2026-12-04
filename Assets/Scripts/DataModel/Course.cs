@@ -124,10 +124,10 @@ namespace CourseMod.DataModel {
 
 		public void GenerateReadonlyLevelsInfo() {
 			ReadonlyLevelsInfo = (from level in Levels
-				let meta = level.LevelMeta
-				select new GeneratedCourseLevelInfo {
-					Artist = meta.Artist, Song = meta.Song, Creator = meta.Creator, Tiles = meta.Tiles
-				}).ToList();
+								  let meta = level.LevelMeta
+								  select new GeneratedCourseLevelInfo {
+									  Artist = meta.Artist, Song = meta.Song, Creator = meta.Creator, Tiles = meta.Tiles
+								  }).ToList();
 		}
 
 		static Course() {

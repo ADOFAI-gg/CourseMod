@@ -29,13 +29,13 @@ namespace CourseMod.Utils {
 				.Sum() ?? 0f;
 
 			weightSum += padFloorSum;
-			
+
 			var divisor = Math.Max(0, hitMarginsCount.Sum());
 			divisor += padFloorDivisor;
-			
-			return divisor == 0 ? 
-				       weightSum == 0 ? 1 : 0
-				       : weightSum / divisor;
+
+			return divisor == 0 ?
+					   weightSum == 0 ? 1 : 0
+					   : weightSum / divisor;
 		}
 
 		/// <summary>
@@ -47,8 +47,7 @@ namespace CourseMod.Utils {
 		/// <see cref="HitMarginPerfectTextPreset.ShowXPerfectAndSignedPerfects"/>, <see cref="HitMarginPerfectTextPreset.ShowSignedPerfects"/>
 		/// </returns>
 		public static HitMarginPerfectTextPreset RemoveVariance(this HitMarginPerfectTextPreset preset) =>
-			preset switch
-			{
+			preset switch {
 				HitMarginPerfectTextPreset.ShowXPerfectWithParticle => HitMarginPerfectTextPreset.ShowXPerfect,
 				HitMarginPerfectTextPreset.ShowXPerfectWithParticleAndSignedPerfects => HitMarginPerfectTextPreset.ShowXPerfectAndSignedPerfects,
 				// HitMarginPerfectTextPreset.ShowXPerfect => HitMarginPerfectTextPreset.ShowXPerfect,
@@ -66,8 +65,7 @@ namespace CourseMod.Utils {
 		/// or <see cref="HitMarginPerfectTextPreset.ShowXPerfectAndSignedPerfects"/>; otherwise, false.
 		/// </returns>
 		public static bool IsShowSignedPerfects(this HitMarginPerfectTextPreset preset) =>
-			preset.RemoveVariance() switch
-			{
+			preset.RemoveVariance() switch {
 				HitMarginPerfectTextPreset.ShowSignedPerfects => true,
 				HitMarginPerfectTextPreset.ShowXPerfectAndSignedPerfects => true,
 				_ => false

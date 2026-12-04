@@ -171,7 +171,7 @@ namespace CourseMod.Components.Molecules.EditorLevelItem {
 
 			_levelFileWatcher = new FileSystemWatcher(Path.GetDirectoryName(level.AbsoluteFilePath)!);
 			_levelFileWatcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
-			                                 NotifyFilters.LastWrite | NotifyFilters.CreationTime;
+											 NotifyFilters.LastWrite | NotifyFilters.CreationTime;
 			_levelFileWatcher.Filter = Path.GetFileName(level.AbsoluteFilePath);
 			_levelFileWatcher.EnableRaisingEvents = true;
 

@@ -68,7 +68,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.AccuracyConstraint != null
-				       && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableAccuracyConstraint)
+					   && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableAccuracyConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -97,7 +97,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.AccuracyConstraint != null
-				       && Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableAccuracyConstraint)
+					   && Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableAccuracyConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -124,7 +124,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.DeathConstraint != null
-				       && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableDeathConstraint)
+					   && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableDeathConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -153,7 +153,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.DeathConstraint != null &&
-				       Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableDeathConstraint)
+					   Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableDeathConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -180,7 +180,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.LifeConstraint != null
-				       && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableLifeConstraint)
+					   && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableLifeConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -211,7 +211,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.LifeConstraint != null &&
-				       Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableLifeConstraint)
+					   Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableLifeConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}

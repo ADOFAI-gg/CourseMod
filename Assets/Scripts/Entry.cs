@@ -137,7 +137,7 @@ namespace CourseMod {
 						LogTools.Log($"Attempting to read {coursePath}");
 
 						CourseTransitionScene.BeginCourse(new(CourseCollection.ReadSingleCourse(coursePath)));
-						
+
 						// TODO close UI altogether
 					}
 				}

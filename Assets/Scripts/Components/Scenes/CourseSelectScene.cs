@@ -139,7 +139,7 @@ namespace CourseMod.Components.Scenes {
 			}
 
 			if (!clearChallengePopup.gameObject.activeSelf
-			    && !fullCreditsPopup.gameObject.activeSelf) {
+				&& !fullCreditsPopup.gameObject.activeSelf) {
 				if (Input.GetKeyDown(KeyCode.Escape)) {
 					if (ChosenItem)
 						DeselectItem();
@@ -150,8 +150,7 @@ namespace CourseMod.Components.Scenes {
 
 			return;
 
-			void LoadScene()
-			{
+			void LoadScene() {
 				CourseSession.End();
 
 				SceneManager.LoadScene(GCNS.sceneLevelSelect);
@@ -312,8 +311,8 @@ namespace CourseMod.Components.Scenes {
 
 		private void UpdateNoFailText() {
 			toggleNoFailButton.buttonText.text = I18N.Get(_playerSettings.UseNoFail ?
-				                                              "general-no-fail-enabled" : 
-				                                              "general-no-fail-disabled");
+															  "general-no-fail-enabled" :
+															  "general-no-fail-disabled");
 		}
 
 		private void ResetCourseInfo() {
@@ -437,7 +436,7 @@ namespace CourseMod.Components.Scenes {
 			} else {
 				var directoryName = Path.GetDirectoryName(path)!;
 				destinationDirectory = CourseCollection.ParseDestinationDirectory(Path.GetFileName(directoryName));
-				
+
 				Course course;
 				try {
 					ExportTools.CopyFiles(destinationDirectory, path);
@@ -466,11 +465,11 @@ namespace CourseMod.Components.Scenes {
 				var canReplace = course.Levels.All(l => File.Exists(l.AbsoluteFilePath));
 
 				foreach (var existing in canReplace
-					         ? coursesContainer.GetComponentsInChildren<SelectLevelItem>(true)
-					         : Array.Empty<SelectLevelItem>()) {
+							 ? coursesContainer.GetComponentsInChildren<SelectLevelItem>(true)
+							 : Array.Empty<SelectLevelItem>()) {
 					var existingPath = existing.Course.FilePath;
 					if (existing.Course.Id != id
-					    || !string.IsNullOrEmpty(existingPath) && FileTools.PathEquals(existingPath, course.FilePath))
+						|| !string.IsNullOrEmpty(existingPath) && FileTools.PathEquals(existingPath, course.FilePath))
 						continue;
 
 					LogTools.Log($"Import replaces course [{existing.Course.Name}] at {existing.Course.FilePath}");

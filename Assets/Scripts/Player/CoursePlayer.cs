@@ -11,7 +11,7 @@ namespace CourseMod.Player {
 	public class CoursePlayer : IDisposable {
 		public CoursePlayer(Course course) {
 			Course = course;
-			
+
 			LevelPlayers = Course.Levels.Select((level, index) => new LevelPlayer(this, index, level)).ToArray();
 			PlayRecords = new CourseLevelPlayRecord?[LevelPlayers.Length];
 			Array.Fill(PlayRecords, null);
@@ -39,14 +39,14 @@ namespace CourseMod.Player {
 		public readonly ConstraintChecker ConstraintChecker;
 		public readonly LevelPlayer[] LevelPlayers;
 		public readonly CourseLevelPlayRecord?[] PlayRecords;
-		
+
 		public readonly ReactiveProperty<int> Index = new(-1);
 		public readonly ReadOnlyReactiveProperty<LevelPlayer> CurrentLevelPlayer;
 		public readonly ReadOnlyReactiveProperty<bool> IsOnLastLevel;
 
 		public readonly Subject<LevelPlayer> LevelPlayerInitialized = new();
 		public readonly Subject<CourseResult> CourseEnded = new();
-		
+
 		private readonly List<IDisposable> _disposables = new();
 
 		public bool Failed;
@@ -61,7 +61,7 @@ namespace CourseMod.Player {
 
 			var nextPlayer = LevelPlayers[++Index.Value];
 			nextPlayer.Initialize();
-			
+
 			LevelPlayerInitialized.OnNext(nextPlayer);
 
 			// Retries reuse the level players, so drop the previous level's subscription; otherwise every attempt's
@@ -88,7 +88,7 @@ namespace CourseMod.Player {
 		public void FailFromPlayerIntent() =>
 			FailInternal(CourseFailReason.PlayerIntent);
 
-		private void FailInternal(CourseFailReason reason) => FailInternal(new [] { reason });
+		private void FailInternal(CourseFailReason reason) => FailInternal(new[] { reason });
 		private void FailInternal(CourseFailReason[] reasons) {
 			Failed = true;
 
@@ -103,12 +103,12 @@ namespace CourseMod.Player {
 				Records = PlayRecords.Where(record => record.HasValue && !record.Value.Equals(default)).Cast<CourseLevelPlayRecord>().ToArray(),
 				FailReasons = failReasons,
 			};
-			
+
 			ConstraintChecker.Reset();
 
 			foreach (var player in LevelPlayers)
 				player.Reset();
-			
+
 			Array.Fill(PlayRecords, null);
 
 			Index.Value = -1;

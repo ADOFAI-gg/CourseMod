@@ -6,8 +6,7 @@ using JetBrains.Annotations;
 using Newtonsoft.Json;
 using R3;
 
-namespace CourseMod.Player
-{
+namespace CourseMod.Player {
 	public class LevelPlayer : IDisposable {
 		public LevelPlayer(CoursePlayer coursePlayer, int index, CourseLevel level) {
 			_coursePlayer = coursePlayer;
@@ -22,7 +21,7 @@ namespace CourseMod.Player
 		public readonly int Index;
 		public readonly CourseLevel Level;
 		public readonly LevelPlayerStats Stats;
-		
+
 		public readonly ReactiveProperty<bool> CanStartPlaying = new(false);
 		public readonly Subject<CourseLevelPlayRecord> PlayFinished = new();
 
@@ -57,13 +56,12 @@ namespace CourseMod.Player
 			};
 
 			Stats.Reset();
-			
+
 			PlayFinished.OnNext(record);
 			LogTools.Log($"LevelPlayer {Index} ended with score {JsonConvert.SerializeObject(record)}");
 		}
 
-		public void Reset()
-		{
+		public void Reset() {
 			Stats.Reset();
 		}
 

@@ -3,7 +3,7 @@ namespace CourseMod.DataModel {
 		AccuracyConstraint,
 		DeathConstraint,
 		LifeConstraint,
-		
+
 		VanillaGameMechanics,
 		PlayerIntent,
 	}

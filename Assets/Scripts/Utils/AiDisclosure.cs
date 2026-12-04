@@ -98,8 +98,7 @@ namespace CourseMod.Utils {
 				}
 			}
 
-			if (_url != null)
-			{
+			if (_url != null) {
 				if (GUILayout.Button("Open details in browser", GUILayout.ExpandWidth(false)))
 					Application.OpenURL(_url);
 

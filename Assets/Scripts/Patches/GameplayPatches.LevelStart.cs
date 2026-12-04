@@ -15,7 +15,7 @@ namespace CourseMod.Patches {
 		public static class SetupGameSceneParameters {
 			public static void LoadLevel(LevelPlayer player, [CanBeNull] Action callback) {
 				var absPath = player.Level.AbsoluteFilePath;
-				
+
 				LogTools.Log($"Loading level at '{absPath}'");
 				var session = Session;
 				if (session != null) {
@@ -63,7 +63,7 @@ namespace CourseMod.Patches {
 				GCS.speedTrialMode = false;
 				GCS.nextSpeedRun = 1f;
 				GCS.checkpointNum = 0;
-				
+
 				LogTools.Log("GCS parameters ready");
 
 				var uiController = scrUIController.instance;

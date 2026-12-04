@@ -22,19 +22,19 @@ namespace CourseMod.Utils {
 
 		private static readonly Dictionary<string, LevelEventType> LevelEventTypeNameToTypeWithFileRefs =
 			LevelEventTypesWithFileRefs.ToDictionary(type => type.ToString(), type => type);
-		
+
 		private static string[] GetLevelFiles(string path) {
 			var fileContent = File.ReadAllText(path);
 			var lenientlyDeserializedObject = Json.Deserialize(fileContent);
 
 			if (lenientlyDeserializedObject == null)
 				goto return_empty;
-					
+
 			var rootObject = JObject.FromObject(lenientlyDeserializedObject);
 			var settingsObject = rootObject[EditorConstants.key_settings];
 			if (settingsObject == null)
 				goto return_empty;
-					
+
 			if (!rootObject.TryGetValueAs(EditorConstants.key_actions, out JArray actionsArray))
 				goto return_empty;
 
@@ -52,12 +52,12 @@ namespace CourseMod.Utils {
 				settingsObject[EditorConstants.key_songFilename]?.Value<string>(),
 				settingsObject[EditorConstants.key_bgVideo]?.Value<string>(),
 			};
-					
+
 			fileRefs.Remove(null);
 			fileRefs.Remove("");
 
 			var parentDirectory = Path.GetDirectoryName(path);
-			
+
 			// The game tolerates missing decoration/audio files, so a course with one must still import and export.
 			var existing = new List<string>();
 			foreach (var file in fileRefs.Select(f => StringTools.CombinePathNullable(parentDirectory, f))) {
@@ -67,20 +67,20 @@ namespace CourseMod.Utils {
 
 			existing.Add(path);
 			return existing.ToArray();
-			
+
 			return_empty:
 			return Array.Empty<string>();
 
 			bool IsTypeAndNonNull([CanBeNull] JToken token, JTokenType tokenType) =>
 				token is { HasValues: true } && token.Type == tokenType;
-			
+
 			// JValue is always HasValues == false
 			bool IsStringAndNonNull([CanBeNull] JToken token) =>
 				token is { Type: JTokenType.String };
 
 			bool TryGetEventType([CanBeNull] JToken levelEventToken, [CanBeNull] out string eventType) {
 				eventType = null;
-				
+
 				if (!IsTypeAndNonNull(levelEventToken, JTokenType.Object))
 					return false;
 
@@ -97,7 +97,7 @@ namespace CourseMod.Utils {
 
 				if (!IsStringAndNonNull(propertyToken))
 					return null;
-				
+
 				return propertyToken.Value<string>();
 			}
 
@@ -129,8 +129,8 @@ namespace CourseMod.Utils {
 			if (!string.IsNullOrEmpty(thumbnailPath) && File.Exists(thumbnailPath))
 				files.Add(thumbnailPath);
 
-			foreach(var level in course.Levels) 
-				foreach(var file in GetLevelFiles(level.AbsoluteFilePath)) 
+			foreach (var level in course.Levels)
+				foreach (var file in GetLevelFiles(level.AbsoluteFilePath))
 					files.Add(file);
 
 			using var stream = new FileStream(Path.Combine(courseDirectory, filename), FileMode.Create);
@@ -156,21 +156,21 @@ namespace CourseMod.Utils {
 					files.Add(thumbnailPath);
 			}
 
-			foreach(var level in course.Levels) 
-				foreach(var file in GetLevelFiles(level.AbsoluteFilePath)) 
+			foreach (var level in course.Levels)
+				foreach (var file in GetLevelFiles(level.AbsoluteFilePath))
 					files.Add(file);
 
 			foreach (var file in files) {
 				var dist = GetTargetFileName(courseDirectory, targetDirectory, file);
 				var distDirectory = Path.GetDirectoryName(dist);
-				
+
 				if (!Directory.Exists(distDirectory))
 					Directory.CreateDirectory(distDirectory!);
-				
+
 				File.Copy(file, dist, true);
 			}
 		}
-		
+
 		[NotNull]
 		private static string GetTargetFileName([CanBeNull] string relativeRoot, [CanBeNull] string parentDirectory, [NotNull] string file) {
 			var targetFileName = Path.GetFileName(file);

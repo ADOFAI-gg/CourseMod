@@ -1,4 +1,4 @@
-﻿//Resharper disable CheckNamespace
+//Resharper disable CheckNamespace
 
 using System.IO;
 using CourseMod.Components.Scenes;

@@ -1,4 +1,4 @@
-﻿using CourseMod.Exceptions;
+using CourseMod.Exceptions;
 
 namespace CourseMod.Utils {
 	public static class Assert {

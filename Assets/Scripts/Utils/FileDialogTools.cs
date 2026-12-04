@@ -34,9 +34,9 @@ namespace CourseMod.Utils {
 				initialPath.IsNullOrEmpty() ? "" : Path.GetDirectoryName(Path.GetFullPath(initialPath))!;
 
 			var result = FileBrowser.PickFile(
-				courseDirectory, 
+				courseDirectory,
 				I18N.GetFromGame("editor.dialog.imageFileFormat"),
-				_imageExtensions, 
+				_imageExtensions,
 				I18N.GetFromGame("editor.dialog.selectImage"));
 
 			return result;
@@ -81,7 +81,7 @@ namespace CourseMod.Utils {
 			if (!result.EndsWith(".course")) {
 				result += ".course";
 			}
-			
+
 			return result;
 		}
 
@@ -100,7 +100,7 @@ namespace CourseMod.Utils {
 			if (!result.EndsWith(".zip")) {
 				result += ".zip";
 			}
-			
+
 			return result;
 		}
 

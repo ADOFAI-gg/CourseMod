@@ -42,7 +42,7 @@ namespace CourseMod.Components.Molecules.SelectLevelResultItem {
 			hitMarginDisplay.UpdateDisplay(castedRecord.HitMargins);
 			hitMarginDisplay.transform.parent.gameObject.SetActive(true);
 			return;
-			
+
 			useDefaultVariant:
 			accuracy.gameObject.SetActive(false);
 			hitMarginDisplay.transform.parent.gameObject.SetActive(false);
