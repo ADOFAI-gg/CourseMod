@@ -15,41 +15,9 @@ namespace CourseMod.Patches {
 	public static partial class GameplayPatches {
 		[HarmonyPatch(typeof(scnGame), "Awake")]
 		public static class SetupGameSceneParameters {
-			public static void LoadLevel(LevelPlayer player, [CanBeNull] Action callback) {
-				var absPath = player.Level.AbsoluteFilePath;
-
-				LogTools.Log($"Loading level at '{absPath}'");
-				var session = Session;
-				if (session != null) {
-					session.OnLevelLoaded = callback;
-					session.DisplayedEndScreen = false;
-				}
-
-				ControllerFail2StateChangeActionOverrider.ExplodeTween?.Kill();
-				scrUIController.instance.HideEndscreenLanterns();
-
-				var game = scnGame.instance;
-				game.ResetScene(true);
-
-				scrController.instance.paused = false;
-				GCS.customLevelPaths = new[] { absPath };
-
-				game.StartCoroutine(LoadAndPlayAfterTwoFramesDelay());
-			}
-
-			private static IEnumerator LoadAndPlayAfterTwoFramesDelay() {
-				yield return null;
-				yield return null;
-				scnGame.instance.LoadAndPlayLevel(GCS.customLevelPaths[0]); // the rest are done with patches
-				ADOBase.playerManager.SetAllPlayerResponsive(responsive: true);
-
-				if (Session != null) Session.PreventEscape = false;
-			}
-
 			private static void Postfix() {
 				var session = Session;
-				if (session == null)
-					return;
+				if (session == null) return;
 
 				session.Paused = false;
 				session.DisplayedEndScreen = false;
@@ -73,6 +41,37 @@ namespace CourseMod.Patches {
 
 				uiController.noFailImage.enabled = false;
 			}
+
+			public static void LoadLevel(LevelPlayer player, [CanBeNull] Action callback) {
+				var absPath = player.Level.AbsoluteFilePath;
+
+				LogTools.Log($"Loading level at '{absPath}'");
+				var session = Session;
+				if (session != null) {
+					session.OnLevelLoaded = callback;
+					session.DisplayedEndScreen = false;
+				}
+
+				_vanillaFailTween?.Kill();
+				scrUIController.instance.HideEndscreenLanterns();
+
+				var game = scnGame.instance;
+				game.ResetScene(true);
+
+				scrController.instance.paused = false;
+				GCS.customLevelPaths = new[] { absPath };
+
+				game.StartCoroutine(LoadAndPlayAfterTwoFramesDelay());
+			}
+
+			private static IEnumerator LoadAndPlayAfterTwoFramesDelay() {
+				yield return null;
+				yield return null;
+				scnGame.instance.LoadAndPlayLevel(GCS.customLevelPaths[0]); // the rest are done with patches
+				ADOBase.playerManager.SetAllPlayerResponsive(responsive: true);
+
+				if (Session != null) Session.PreventEscape = false;
+			}
 		}
 
 		[HarmonyPatch(typeof(scnGame), "Awake")]
@@ -84,23 +83,22 @@ namespace CourseMod.Patches {
 		}
 
 		[HarmonyPatch(typeof(scnGame), "Update")]
-		private static class OverrideLoadAndPlayLevel {
-			private static bool DoThisInstead(scnGame instance, string name) {
+		private static class SkipVanillaLevelLoad {
+			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+				TranspilerTools.ReplaceCalls(instructions,
+					AccessTools.Method(typeof(scnGame), nameof(scnGame.LoadAndPlayLevel)),
+					AccessTools.Method(typeof(SkipVanillaLevelLoad), nameof(LoadAndPlayLevelOutsideCourse)));
+
+			private static bool LoadAndPlayLevelOutsideCourse(scnGame instance, string name) {
 				// courses load their levels themselves (SetupGameSceneParameters.LoadLevel)
-				if (Session != null)
-					return false;
+				if (Session != null) return false;
 
 				return instance.LoadAndPlayLevel(name);
 			}
-
-			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
-				TranspilerTools.ReplaceCalls(instructions,
-					AccessTools.Method(typeof(scnGame), "LoadAndPlayLevel"),
-					AccessTools.Method(typeof(OverrideLoadAndPlayLevel), nameof(DoThisInstead)));
 		}
 
-		[HarmonyPatch(typeof(scrUIController), "Awake")]
-		private static class OverrideDifficulty {
+		[HarmonyPatch(typeof(scrUIController), nameof(scrUIController.Awake))]
+		private static class ForceStrictDifficulty {
 			private static void Postfix() {
 				if (Session == null) return;
 
@@ -108,19 +106,17 @@ namespace CourseMod.Patches {
 			}
 		}
 
-		[HarmonyPatch(typeof(scrPressToStart), "ShowText")]
+		[HarmonyPatch(typeof(scrPressToStart), nameof(scrPressToStart.ShowText))]
 		private static class SuppressPressAnyKeyText {
 			private static bool Prefix() {
 				var session = Session;
-				if (session == null)
-					return true;
+				if (session == null) return true;
 
 				session.FramesSinceLevelStart = 0;
 
 				RevivePlanets();
 
-				PauseControl.SetPaused(scrController.instance,
-					false); // maybe there's a case where controller is disabled?
+				SetPaused(scrController.instance, false); // maybe there's a case where controller is disabled?
 				LogTools.Log("Level start pending");
 				return false;
 			}
@@ -145,8 +141,7 @@ namespace CourseMod.Patches {
 		private static class StartLevelAfterTwoFrames {
 			private static void Postfix(scrController __instance) {
 				var session = Session;
-				if (session?.FramesSinceLevelStart is null)
-					return;
+				if (session?.FramesSinceLevelStart is null) return;
 
 				if (session.OnLevelLoaded is { } onLevelLoaded) {
 					session.OnLevelLoaded = null;
@@ -165,28 +160,26 @@ namespace CourseMod.Patches {
 
 				LogTools.Log("Begin the level immediately!");
 
-				PauseControl.SetPaused(__instance, false);
+				SetPaused(__instance, false);
 				__instance.levelWasSkipped = true;
 				session.WonTime = null;
 			}
 		}
 
-		[HarmonyPatch(typeof(scrPlayerManager), "AnyValidInputWasTriggered")]
-		private static class PreventLevelStartUntilCompletingCountdownTransition {
+		[HarmonyPatch(typeof(scrPlayerManager), nameof(scrPlayerManager.AnyValidInputWasTriggered))]
+		private static class HoldLevelStartDuringCountdown {
 			private static bool Prefix(ref bool __result) =>
 				__result = Session is not { PauseRequested: true };
 		}
 
-		[HarmonyPatch(typeof(scrPressToStart), "HideText")]
+		[HarmonyPatch(typeof(scrPressToStart), nameof(scrPressToStart.HideText))]
 		private static class RollbackControllerChanges {
 			private static void Postfix() {
 				var session = Session;
-				if (session?.FramesSinceLevelStart == null)
-					return;
+				if (session?.FramesSinceLevelStart == null) return;
 
 				var controller = scrController.instance;
-				if (!controller)
-					return;
+				if (!controller) return;
 
 				session.FramesSinceLevelStart = null;
 				controller.levelWasSkipped = false;

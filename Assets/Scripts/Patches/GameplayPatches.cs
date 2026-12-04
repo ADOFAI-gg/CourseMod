@@ -67,7 +67,7 @@ namespace CourseMod.Patches {
 			}
 		}
 
-		[HarmonyPatch(typeof(Persistence), "set_language")]
+		[HarmonyPatch(typeof(Persistence), nameof(Persistence.language), MethodType.Setter)]
 		private static class SetupI18NOnSetLanguage {
 			private static void Postfix() => I18N.SetupLanguage();
 		}

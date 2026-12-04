@@ -10,7 +10,7 @@ namespace CourseMod.Patches {
 	internal static class DebugPatches {
 		// private static DebugSettings DebugSettings => ModDataStorage.PlayerSettings.DebugSettings;
 
-		[HarmonyPatch(typeof(scnGame), "LoadLevel")]
+		[HarmonyPatch(typeof(scnGame), nameof(scnGame.LoadLevel))]
 		private static class ShowChecksumInfo {
 			private static void Postfix(scnGame __instance) {
 				var checksum = ChecksumTools.ComputeFileChecksum(__instance.levelPath)?.Hash ?? "null";
