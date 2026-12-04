@@ -16,9 +16,9 @@ It lists, per kind of work, how much generative AI was involved and where.
 |:--|:--|:--|
 | Editing source (mod code, `Assets/Scripts`) | **Minor AI use** | AI-assisted changes are fixes reviewed by the maintainer (e.g. the Harmony unpatch fixes in `Entry.cs`, course Ids and PB migration, course import, course editor issues), the in-game panel showing this disclosure (`AiDisclosure.cs`), the `CourseModApi` facade, the EditMode contract tests (`Assets/Tests`), the `CourseSession` and Harmony patch refactors (`Assets/Scripts/Player`, `Assets/Scripts/Patches`), and a one-time reformat with `dotnet format`. |
 | Editing source (editor tooling, `Assets/Editor`) | **Minor AI use** | AI-assisted changes to the game importer, the build and the Linux launch (`GameImporter.cs`, `ModBuilder.cs`, `ProjectToolsConfig.cs`) and the package setup, plus the one-time reformat. The tooling is shared with sibling mods. |
-| Commit message writing | **Minor AI use** | 47 of 149 commits were drafted with AI; they carry a `Co-Authored-By: Claude` trailer. One more AI-made change (`a1bd2b0`, multi-line doc comments) was committed without the trailer. |
-| Documentation for players & modders (`README.md`, wiki) | **Minor AI use** | Three README sections (bundled UMM/Harmony notes, "For mod developers", "Code style") were drafted with AI. |
-| Contributor & agent documentation (`CLAUDE.md`, `.claude/`, this file) | **Major AI use** | Drafted by AI, then reviewed and edited by the maintainer. |
+| Commit message writing | **Minor AI use** | 46 of 148 commits were drafted with AI; they carry a `Co-Authored-By: Claude` trailer. One more AI-made change (`65a8530`, multi-line doc comments) was committed without the trailer. |
+| Documentation for players & modders (`README.md`, wiki) | **Minor AI use** | Three README sections (bundled UMM/Harmony notes, "For mod developers", "Contributing") were drafted with AI. |
+| Contributor documentation (`CONTRIBUTING.md`, this file) | **Major AI use** | Drafted by AI, then reviewed and edited by the maintainer. |
 | Repository tooling (`tools/`, `.githooks/`, `.editorconfig`, `Assets/Plugins/Harmony/0Harmony.ExternalAnnotations.xml`) | **Major AI use** | The format script, the pre-commit hook, the style config and the Harmony annotations for Rider were written by AI and reviewed by the maintainer. |
 | Code analysis & review | **Minor AI use** | AI-assisted analysis is used as a reference; the maintainer makes the decisions. |
 | Art, UI & graphics | **No AI** | |
