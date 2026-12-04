@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using JetBrains.Annotations;
@@ -44,14 +45,20 @@ namespace CourseMod.Utils {
 		}
 
 		/// <summary>
-		/// Reads the rows of the markdown table under <see cref="TableHeading"/>, skipping its header.
+		/// Reads the rows of the Markdown table under <see cref="TableHeading"/>, skipping its header.
 		/// </summary>
 		internal static Row[] Parse(IEnumerable<string> lines) {
-			var rows = new List<Row>();
+			var rawLines = lines as string[] ?? lines.ToArray();
+			if (!rawLines.Any()) throw new ArgumentException(nameof(lines));
+
+			var rows = new List<Row> {
+				new("<b>Work</b>", "<b>AI Uses</b>")
+			};
+
 			var inSection = false;
 			var pastHeader = false;
 
-			foreach (var rawLine in lines) {
+			foreach (var rawLine in rawLines) {
 				var line = rawLine.Trim();
 
 				if (line.StartsWith("## ")) {
@@ -73,37 +80,55 @@ namespace CourseMod.Utils {
 				}
 
 				if (pastHeader)
-					rows.Add(new Row(Clean(cells[0]), Clean(cells[1])));
+					rows.Add(new Row(Clean(cells[0]), ColorTag(Clean(cells[1]))));
 			}
 
 			return rows.ToArray();
 
 			static string Clean(string cell) => cell.Replace("**", "").Replace("`", "").Trim();
+			static string ColorTag(string tag) {
+				var lowerTag = tag.ToLower(CultureInfo.InvariantCulture);
+				var result = true switch {
+					_ when lowerTag.Contains("major") => $"<color=#88522F>{tag}</color>",
+					_ when lowerTag.Contains("minor") => $"<color=#836426>{tag}</color>",
+					_ when lowerTag.Contains("no ai") => $"<color=#5F5E59>{tag}</color>",
+					_ => tag
+				};
+
+				return $"<b>{result}</b>";
+			}
 		}
 
 		public static void DrawGUI() {
-			if (GUILayout.Button($"<b>{(_extended ? "Hide" : "Show")} AI Use Details</b> (According to 7th Beat Games UGC Rules)")) {
+			if (GUILayout.Button($"<b>{(_extended ? "Hide" : "Show")} AI Use Details</b> (According to 7th Beat Games UGC Rules)"))
 				_extended = !_extended;
-			}
 
-			if (!_extended) return;
+			if (!_extended)
+				return;
+
+			GUILayout.Space(16f);
 
 			if (_rows.Length == 0)
 				GUILayout.Label($"{FileName} is missing from the mod folder; see the mod's repository instead.");
 
-			foreach (var row in _rows) {
-				using (new GUILayout.HorizontalScope()) {
-					GUILayout.Label(row.Field, GUILayout.Width(480));
-					GUILayout.Label($"<b>{row.Tag}</b>");
+			using (new ExtendedGUILayout.IndentScope()) {
+				foreach (var row in _rows) {
+					using (new GUILayout.HorizontalScope()) {
+						GUILayout.Label(row.Field, GUILayout.Width(480));
+						GUILayout.Label(row.Tag);
+					}
 				}
-			}
 
-			if (_url != null) {
-				if (GUILayout.Button("Open details in browser", GUILayout.ExpandWidth(false)))
-					Application.OpenURL(_url);
+				if (_url != null) {
+					GUILayout.Space(24f);
+					using (new GUILayout.HorizontalScope()) {
+						if (GUILayout.Button("Open details in browser", GUILayout.ExpandWidth(false)))
+							Application.OpenURL(_url);
 
-				if (GUILayout.Button("Copy link", GUILayout.ExpandWidth(false)))
-					GUIUtility.systemCopyBuffer = _url;
+						if (GUILayout.Button("Copy link", GUILayout.ExpandWidth(false)))
+							GUIUtility.systemCopyBuffer = _url;
+					}
+				}
 			}
 		}
 	}
