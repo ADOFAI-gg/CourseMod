@@ -68,7 +68,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.AccuracyConstraint != null
-				       && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableAccuracyConstraint)
+					   && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableAccuracyConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -97,7 +97,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.AccuracyConstraint != null
-				       && Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableAccuracyConstraint)
+					   && Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableAccuracyConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -124,7 +124,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.DeathConstraint != null
-				       && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableDeathConstraint)
+					   && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableDeathConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -153,7 +153,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.DeathConstraint != null &&
-				       Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableDeathConstraint)
+					   Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableDeathConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -180,7 +180,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.LifeConstraint != null
-				       && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableLifeConstraint)
+					   && Handler.levelList.SelectedLevels.All(l => l.levelData.DisableLifeConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -211,7 +211,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				return CourseEditorScene.CurrentCourse?.Settings.LifeConstraint != null &&
-				       Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableLifeConstraint)
+					   Handler.levelList.SelectedLevels.Any(l => !l.levelData.DisableLifeConstraint)
 					? ItemStatus.Show
 					: ItemStatus.Hide;
 			}
@@ -250,6 +250,8 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				var items = Handler.levelList.SelectedLevels;
+
+				if (!CourseTools.CutscenesSupported) return ItemStatus.Hide;
 
 				return items.All(e => e.levelData.CutsceneFile == null)
 					? items.Length == 1
@@ -293,6 +295,8 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 
 			protected override ItemStatus Validate() {
 				var items = Handler.levelList.SelectedLevels;
+
+				if (!CourseTools.CutscenesSupported) return ItemStatus.Hide;
 
 				return items.Any(e => e.levelData.CutsceneFile != null)
 					? items.Length == 1
@@ -393,14 +397,20 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 					string levelPath = FileDialogTools.OpenLevelFileDialog();
 					if (string.IsNullOrEmpty(levelPath) || !File.Exists(levelPath)) return;
 
-					string dstPath = FileTools.CopyLevelToCourseDir(Handler.LastOpenedCoursePath, levelPath);
-					levelData.AbsoluteFilePath = dstPath;
-					item.levelData = levelData;
-
 					var coursePath = CourseEditorScene.CurrentCourse!.Value.FilePath;
 					Assert.False(string.IsNullOrEmpty(coursePath), "Current course path is invalid");
 
-					item.FillLevelInfo(CourseLevel.FromPath(dstPath, Path.GetDirectoryName(coursePath)));
+					string dstPath = FileTools.CopyLevelToCourseDir(coursePath, levelPath);
+
+					// only the level file changes; keep the level's course settings
+					var changed = CourseLevel.FromPath(dstPath, Path.GetDirectoryName(coursePath));
+					changed.Mysterious = levelData.Mysterious;
+					changed.DisableAccuracyConstraint = levelData.DisableAccuracyConstraint;
+					changed.DisableDeathConstraint = levelData.DisableDeathConstraint;
+					changed.DisableLifeConstraint = levelData.DisableLifeConstraint;
+					changed.CutsceneFile = levelData.CutsceneFile;
+
+					item.FillLevelInfo(changed);
 					item.ReloadChips();
 				}
 

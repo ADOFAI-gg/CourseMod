@@ -3,8 +3,7 @@ using CourseMod.DataModel;
 using R3;
 using UnityEngine;
 
-namespace CourseMod.Player
-{
+namespace CourseMod.Player {
 	public class CountdownPlayer : IDisposable {
 		public CountdownPlayer(CoursePlayer coursePlayer) {
 			_coursePlayer = coursePlayer;
@@ -12,17 +11,17 @@ namespace CourseMod.Player
 
 			Reset();
 		}
-		
+
 		public readonly ReactiveProperty<float> TimeLeft = new();
 		public readonly Subject<bool> CountdownEnded = new();
-		
+
 		private readonly CoursePlayer _coursePlayer;
 		private readonly int? _countdownSeconds;
 		private IDisposable _updateCycle;
 
 		public void Reset() {
 			Stop();
-			
+
 			if (_countdownSeconds is { } seconds) {
 				TimeLeft.Value = seconds;
 			} else {
@@ -32,7 +31,7 @@ namespace CourseMod.Player
 
 		public void Start() {
 			Stop(); // if not ran, calling this method twice creates indisposable object
-			
+
 			_updateCycle = Observable.EveryUpdate(UnityFrameProvider.Update).Subscribe(_ => {
 				var time = TimeLeft.Value;
 				TimeLeft.Value = Math.Max(0, time - Time.unscaledDeltaTime);
@@ -61,7 +60,7 @@ namespace CourseMod.Player
 
 			CountdownEnded.OnNext(skipped);
 		}
-		
+
 		public void Dispose() {
 			TimeLeft?.Dispose();
 			_updateCycle?.Dispose();

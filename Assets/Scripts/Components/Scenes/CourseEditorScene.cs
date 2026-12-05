@@ -141,8 +141,6 @@ namespace CourseMod.Components.Scenes {
 			accuracyConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
 			deathConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
 			lifeConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
-			deathConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
-			lifeConstraintField.inputFieldStyle.inputField.onEndEdit.AddListener(_ => TryApplyChanges());
 		}
 
 		private void InitPopup() {
@@ -229,7 +227,7 @@ namespace CourseMod.Components.Scenes {
 			var now = DateTime.Now;
 
 			if ((now - lastCopyrightNotice).TotalDays >= 28 &&
-			    (now.Month != lastCopyrightNotice.Month || now.Day >= lastCopyrightNotice.Day)) {
+				(now.Month != lastCopyrightNotice.Month || now.Day >= lastCopyrightNotice.Day)) {
 				Popup popup = OpenPopup(EditorPopupType.CopyrightNotice);
 				popup.OnceAction.AddListener(action => {
 					if (action == Popup.PopupActionType.Confirm)
@@ -244,7 +242,30 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void Update() {
+			CheckBackgroundClick();
 			CheckKeyShortCuts();
+		}
+
+		private readonly List<RaycastResult> _raycastResults = new();
+
+		// clicking anything that isn't interactive (empty list area, panel backgrounds) clears the level selection
+		private void CheckBackgroundClick() {
+			if (!Input.GetMouseButtonDown(0) || ActiveBackdropExists)
+				return;
+
+			var eventSystem = EventSystem.current;
+			if (!eventSystem)
+				return;
+
+			_raycastResults.Clear();
+			eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = Input.mousePosition }, _raycastResults);
+
+			foreach (var hit in _raycastResults) {
+				if (hit.gameObject.GetComponentInParent<Selectable>() || hit.gameObject.GetComponentInParent<EditorLevelItem>())
+					return;
+			}
+
+			levelList.DeselectAllLevels();
 		}
 
 		private void CheckKeyShortCuts() {
@@ -290,7 +311,7 @@ namespace CourseMod.Components.Scenes {
 
 			if (Input.GetKeyDown(KeyCode.S)) {
 				if (CurrentCourse == null) return;
-				bool shift = Input.GetKey(KeyCode.RightShift) || Input.GetKey(KeyCode.RightShift);
+				bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 				Save(shift);
 				return;
 			}
@@ -301,13 +322,6 @@ namespace CourseMod.Components.Scenes {
 				return;
 			}
 		}
-
-		// private void UpdateCustomComponentFocusState(bool isFocused)
-		// {
-		//     _customComponentFocused = isFocused;
-		//     // || PopupsList.Any(p => p.gameObject.activeInHierarchy)
-		//     // || ContextMenus.Any(m => m.gameObject.activeInHierarchy);
-		// }
 
 		private void OpenFileActionsContextMenu() {
 			fileActionsContextMenu.Open(null);
@@ -327,12 +341,12 @@ namespace CourseMod.Components.Scenes {
 			if (!File.Exists(levelPath))
 				return;
 
-			FileTools.CopyLevelToCourseDir(LastOpenedCoursePath, levelPath);
-
-			levelList.GetItems().ForEach(e => e.Selected = false);
-
 			var coursePath = CurrentCourse!.Value.FilePath;
 			Assert.False(string.IsNullOrEmpty(coursePath), "Current course path is invalid");
+
+			levelPath = FileTools.CopyLevelToCourseDir(coursePath, levelPath);
+
+			levelList.GetItems().ForEach(e => e.Selected = false);
 
 			var level = CourseLevel.FromPath(levelPath, Path.GetDirectoryName(coursePath));
 			var item = levelList.AddLevel(level);
@@ -368,6 +382,20 @@ namespace CourseMod.Components.Scenes {
 					}
 				});
 			} else callback();
+		}
+
+		public void CreateNewCourse(string path) {
+			LastOpenedCoursePath = path;
+			PlayerSettings.LastOpenedEditorFilePath = path;
+			levelList.Clear();
+
+			var course = Course.Default;
+			course.FilePath = path;
+			CurrentCourse = course;
+			File.WriteAllText(path, JsonConvert.SerializeObject(course, Formatting.Indented));
+
+			ApplyCourseToUI();
+			RefreshUIActivity();
 		}
 
 		public void Open(bool withDialog = false) {
@@ -443,7 +471,7 @@ namespace CourseMod.Components.Scenes {
 			courseFilename.text = Path.GetFileName(LastOpenedCoursePath);
 
 			countdownSecondsField.inputField.SetTextWithoutNotify(settings.CountdownSeconds?.ToString() ??
-			                                                      string.Empty);
+																  string.Empty);
 			accuracyConstraintField.inputFieldStyle.inputField.SetTextWithoutNotify(
 				(settings.AccuracyConstraint * 100)?.ToString() ?? string.Empty);
 			deathConstraintField.inputFieldStyle.inputField.SetTextWithoutNotify(settings.DeathConstraint?.ToString() ??
@@ -523,7 +551,7 @@ namespace CourseMod.Components.Scenes {
 #if DEBUG
 			course.GenerateReadonlyLevelsInfo();
 #endif
-			
+
 			CurrentCourse = course;
 			File.WriteAllText(LastOpenedCoursePath!, JsonConvert.SerializeObject(CurrentCourse, Formatting.Indented));
 
@@ -538,9 +566,9 @@ namespace CourseMod.Components.Scenes {
 			RunWithUnsavedCheck(EditorPopupType.UnsavedContinue, () => {
 				var course = GetCourseWithAssertion();
 				var courseDirectory = Path.GetDirectoryName(course.FilePath)!;
-				
+
 				var exportPath = FileDialogTools.ExportCourseFileDialog(StringTools.CombinePathNullable(courseDirectory, course.GetDefaultExportFilename()));
-				
+
 				if (string.IsNullOrEmpty(exportPath))
 					return;
 
@@ -671,12 +699,9 @@ namespace CourseMod.Components.Scenes {
 
 			var course = GetCourseWithAssertion();
 			course.Levels = courseLevels;
-			
+
 			DOTween.KillAll();
-#if DEBUG
-			CourseTransitionScene.CourseEnteredSceneName = SCENE_NAME;
-#endif
-			CourseTransitionScene.BeginCourse(new(course));
+			CourseTransitionScene.BeginCourse(new(course), SCENE_NAME);
 		}
 	}
 }

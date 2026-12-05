@@ -1,4 +1,4 @@
-﻿//Resharper disable CheckNamespace
+//Resharper disable CheckNamespace
 
 using TMPro;
 using UnityEngine;

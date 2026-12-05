@@ -34,9 +34,9 @@ namespace CourseMod.Utils {
 				initialPath.IsNullOrEmpty() ? "" : Path.GetDirectoryName(Path.GetFullPath(initialPath))!;
 
 			var result = FileBrowser.PickFile(
-				courseDirectory, 
+				courseDirectory,
 				I18N.GetFromGame("editor.dialog.imageFileFormat"),
-				_imageExtensions, 
+				_imageExtensions,
 				I18N.GetFromGame("editor.dialog.selectImage"));
 
 			return result;
@@ -58,7 +58,7 @@ namespace CourseMod.Utils {
 			if (!_hasSetup) Setup();
 
 			var result = FileBrowser.PickFile(
-				initialPath ?? "",
+				initialPath.IsNullOrEmpty() ? "" : Path.GetDirectoryName(Path.GetFullPath(initialPath)),
 				I18N.Get("general-file-dialog-course-description"),
 				_courseAndZipExtensions,
 				I18N.Get("editor-file-dialog-open-course"));
@@ -76,10 +76,12 @@ namespace CourseMod.Utils {
 				_courseExtensions,
 				I18N.Get("editor-file-dialog-save-course"));
 
+			if (string.IsNullOrEmpty(result)) return null; // cancelled
+
 			if (!result.EndsWith(".course")) {
 				result += ".course";
 			}
-			
+
 			return result;
 		}
 
@@ -93,10 +95,12 @@ namespace CourseMod.Utils {
 				_zipExtensions,
 				I18N.Get("editor-file-dialog-save-course"));
 
+			if (string.IsNullOrEmpty(result)) return null; // cancelled
+
 			if (!result.EndsWith(".zip")) {
 				result += ".zip";
 			}
-			
+
 			return result;
 		}
 
@@ -111,6 +115,8 @@ namespace CourseMod.Utils {
 
 			if (string.IsNullOrEmpty(result) || !File.Exists(result)) return null; // you closed the window manually.
 
+			// the game's own "last used folder"; takes a file path and stores its directory
+			Persistence.UpdateLastUsedFolder(result);
 			return result;
 		}
 	}

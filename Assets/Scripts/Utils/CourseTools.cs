@@ -3,6 +3,12 @@ using CourseMod.DataModel;
 
 namespace CourseMod.Utils {
 	public static class CourseTools {
+		/// <summary>
+		/// Level cutscenes have no scene yet (CourseCutsceneScene loads a "CourseCutscene" scene that doesn't exist),
+		/// so the editor hides them and playback skips them. The cutsceneFile field stays in the data model.
+		/// </summary>
+		internal static readonly bool CutscenesSupported = false;
+
 		public static CourseFailReason ToFailReason(this ConstraintType constraintType)
 			=> constraintType switch {
 				ConstraintType.Accuracy => CourseFailReason.AccuracyConstraint,

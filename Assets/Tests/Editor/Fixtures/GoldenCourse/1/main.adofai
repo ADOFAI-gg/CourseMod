@@ -1,0 +1,5 @@
+{
+	"angleData": [0, 90, 180, 270],
+	"settings": { "artist": "Artist One", "author": "Author One", "song": "Song One", "previewImage": "", "bpm": 100, "pitch": 100 },
+	"actions": []
+}

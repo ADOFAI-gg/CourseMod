@@ -1,4 +1,4 @@
-﻿//Resharper disable CheckNamespace
+//Resharper disable CheckNamespace
 
 using System.IO;
 using CourseMod.Components.Scenes;
@@ -28,14 +28,7 @@ namespace CourseMod.Components.Molecules.ContextMenu {
 				string path = FileDialogTools.SaveCourseFileDialog(Path.GetDirectoryName(Handler.LastOpenedCoursePath));
 				if (string.IsNullOrEmpty(path)) return;
 
-				Handler.LastOpenedCoursePath = path;
-				Handler.PlayerSettings.LastOpenedEditorFilePath = path;
-
-				CourseEditorScene.CurrentCourse = Course.Default;
-				File.WriteAllText(path,
-					JsonConvert.SerializeObject(CourseEditorScene.CurrentCourse, Formatting.Indented));
-				Handler.ApplyCourseToUI();
-				Handler.SetDirty(false);
+				Handler.CreateNewCourse(path);
 			}
 
 			protected override ItemStatus Validate() {

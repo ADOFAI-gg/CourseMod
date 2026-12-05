@@ -140,8 +140,9 @@ namespace CourseMod.Components.Scenes {
 
 		private float ContentDisplayTime { get; set; }
 
-		public static string CourseEnteredSceneName = null;
-		private static CoursePlayer _coursePlayer;
+		// the session this scene was opened for; null if the scene was loaded without one
+		[CanBeNull] private CourseSession _session;
+		[CanBeNull] private CoursePlayer _coursePlayer;
 
 		private const string MysteriousLevelCover = "???";
 
@@ -199,18 +200,23 @@ namespace CourseMod.Components.Scenes {
 		private void Awake() {
 			Instance = this;
 
-			_disposables.Add(_coursePlayer.CurrentLevelPlayer
-				.Select(player =>
-					player == null
-						? Observable.Return(1f.ToAccuracyNotation())
-						: player.Level.DisableAccuracyConstraint
-							? Observable.Return("-")
-							: player.Stats.MaxPossibleXAccuracy.Select(constraint => constraint.ToAccuracyNotation()))
-				.Switch().Subscribe(OnAccuracyConstraintUpdate));
-			_disposables.Add(_coursePlayer.ConstraintChecker.DeathConstraint.Subscribe(OnDeathConstraintUpdate));
-			_disposables.Add(_coursePlayer.ConstraintChecker.LifeConstraint.Subscribe(OnLifeConstraintUpdate));
-			_disposables.Add(_coursePlayer.LevelPlayerInitialized.Subscribe(OnLevelInitialized));
-			_disposables.Add(_coursePlayer.CourseEnded.Subscribe(OnCourseEnded));
+			_session = CourseSession.Current;
+			_coursePlayer = _session?.Player;
+
+			if (_coursePlayer != null) {
+				_disposables.Add(_coursePlayer.CurrentLevelPlayer
+					.Select(player =>
+						player == null
+							? Observable.Return(1f.ToAccuracyNotation())
+							: player.Level.DisableAccuracyConstraint
+								? Observable.Return("-")
+								: player.Stats.MaxPossibleXAccuracy.Select(constraint => constraint.ToAccuracyNotation()))
+					.Switch().Subscribe(OnAccuracyConstraintUpdate));
+				_disposables.Add(_coursePlayer.ConstraintChecker.DeathConstraint.Subscribe(OnDeathConstraintUpdate));
+				_disposables.Add(_coursePlayer.ConstraintChecker.LifeConstraint.Subscribe(OnLifeConstraintUpdate));
+				_disposables.Add(_coursePlayer.LevelPlayerInitialized.Subscribe(OnLevelInitialized));
+				_disposables.Add(_coursePlayer.CourseEnded.Subscribe(OnCourseEnded));
+			}
 
 			_chipBackgroundColor = sidebarAccuracyConstraintChipBackground.color;
 			_chipIconColor = sidebarAccuracyConstraintChipIcon.color;
@@ -235,17 +241,20 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void Update() {
+			if (UpdateHoldEscapeToLeave())
+				return;
+
 			UpdateCountdown();
 			UpdateContentScreen();
-			
-			#if DEBUG
+
+#if DEBUG
 			if (Application.isPlaying) {
 				var ctrl = RDInput.holdingControl;
 
 				if (ctrl) {
 					if (Input.GetKeyDown(KeyCode.N)) {
 						_coursePlayer.CurrentLevelPlayer.CurrentValue.Complete();
-						
+
 						if (!_coursePlayer.IsOnLastLevel.CurrentValue)
 							_coursePlayer.NextLevel();
 					}
@@ -253,19 +262,18 @@ namespace CourseMod.Components.Scenes {
 					if (Input.GetKeyDown(KeyCode.M)) {
 						var maxIndex = _coursePlayer.LevelPlayers.Length - 2;
 						var iterated = false;
-						
-						for (var i = _coursePlayer.Index.CurrentValue; i < maxIndex; i++) 
-						{
+
+						for (var i = _coursePlayer.Index.CurrentValue; i < maxIndex; i++) {
 							_coursePlayer.LevelPlayers[i].Complete();
 							iterated = true;
 						}
-						
-						if (iterated) 
+
+						if (iterated)
 							_coursePlayer.NextLevel();
 					}
 				}
 			}
-			#endif 
+#endif
 
 			var mainPress =
 #if UNITY_EDITOR
@@ -302,12 +310,39 @@ namespace CourseMod.Components.Scenes {
 			}
 		}
 
+		// a way out that always works: holding Escape for 3 seconds leaves the course for level select
+		private float _escapeHeldTime;
+
+		private bool UpdateHoldEscapeToLeave() {
+			const float HoldSeconds = 3;
+
+			if (!Input.GetKey(KeyCode.Escape)) {
+				_escapeHeldTime = 0;
+				return false;
+			}
+
+			_escapeHeldTime += Time.unscaledDeltaTime;
+			if (_escapeHeldTime < HoldSeconds)
+				return false;
+
+			_escapeHeldTime = 0;
+			CourseSession.End();
+			SceneManager.LoadScene(GCNS.sceneLevelSelect);
+			return true;
+		}
+
 		private void OnDestroy() {
 			ReleaseTexture();
-			_coursePlayer.Dispose();
 
 			foreach (var disposable in _disposables)
 				disposable.Dispose();
+
+			// the scene went away without the player leaving the course (another scene was loaded over it)
+			if (_session != null && _session == CourseSession.Current)
+				CourseSession.End();
+
+			if (Instance == this)
+				Instance = null;
 		}
 
 		private void ReleaseTexture() {
@@ -502,41 +537,6 @@ namespace CourseMod.Components.Scenes {
 			// UpdateConstraintStrings();
 		}
 
-		// private void void UpdateConstraintStrings() {
-		// 	if (_coursePlayer == null) return;
-		//
-		// 	var course = _coursePlayer.Course;
-		//
-		// 	var settings = course.Settings;
-		//
-		// 	var xAccLimit = settings.AccuracyConstraint;
-		// 	var totalDeath = settings.DeathConstraint;
-		// 	var totalLife = settings.LifeConstraint;
-		//
-		// 	var currentPlayer = _coursePlayer.CurrentLevelPlayer.CurrentValue;
-		// 	var currentLevel = currentPlayer.Level;
-		//
-		// 	var constraintChecker = _coursePlayer.ConstraintChecker;
-		//
-		// 	if (newXAccDisplay is { } newXAcc && xAccLimit != null) {
-		// 		sidebarAccuracyConstraintText.text = currentLevel.DisableAccuracyConstraint
-		// 			? "-"
-		// 			: newXAcc.ToAccuracyNotation();
-		// 	}
-		//
-		// 	if (totalDeath != null) {
-		// 		endMenuDeathConstraintText.text =
-		// 			sidebarDeathConstraintText.text =
-		// 				(totalDeath - constraintChecker.DeathConstraint.CurrentValue).ToString();
-		// 	}
-		//
-		// 	if (totalLife != null) {
-		// 		endMenuLifeConstraintText.text =
-		// 			sidebarLifeConstraintText.text =
-		// 				(totalLife - constraintChecker.LifeConstraint.CurrentValue).ToString();
-		// 	}
-		// }
-
 		private void UpdateAccuracyConstraintString(string xAccuracyString) {
 			sidebarAccuracyConstraintText.text = xAccuracyString;
 		}
@@ -548,8 +548,8 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void UpdateLifeConstraintString(int livesLeft) {
-			endMenuDeathConstraintText.text =
-				sidebarDeathConstraintText.text =
+			endMenuLifeConstraintText.text =
+				sidebarLifeConstraintText.text =
 					livesLeft.ToString();
 		}
 
@@ -651,7 +651,7 @@ namespace CourseMod.Components.Scenes {
 			var totalMargins = finalCourseResult.TotalHitMargins;
 			var totalFloors = finalCourseResult.TotalFloors;
 			var previousPlayRecord = course.GetPlayRecord();
-			var personalBest = previousPlayRecord == null || (previousPlayRecord is {} r && r.TotalAccuracy < totalAccuracy);
+			var personalBest = previousPlayRecord == null || (previousPlayRecord is { } r && r.TotalAccuracy < totalAccuracy);
 
 			endMenuTotalAccuracyText.text = totalAccuracy
 				.ToAccuracyNotation()
@@ -952,21 +952,23 @@ namespace CourseMod.Components.Scenes {
 		private void QuitToLastScene() {
 			_leavingScene = true;
 			CloseAllAndProceed(() => {
-				// GameplayPatches.CourseState.TerminateCourse();
-				SceneTools.LoadSceneAnimated(
-					() => SceneManager.LoadScene(CourseEnteredSceneName ?? GCNS.sceneLevelSelect),
-					null
-				);
+				var targetScene = _session?.ReturnSceneName ?? GCNS.sceneLevelSelect;
+
+				SceneTools.LoadSceneAnimated(() => {
+					// end the course session only now, so vanilla logic doesn't kick in under the wipe
+					CourseSession.End();
+					SceneManager.LoadScene(targetScene);
+				}, null);
 			}, true);
 		}
 
 		private void RetryCourse() {
+			// R works again once the next end screen has appeared (it used to only work after a first retry)
+			_allowRetryKeyPresses = false;
 			CloseAllAndProceed(() => {
-				// GameplayPatches.CourseState.ResetProgress();
 				ResetConstraintChips();
 				_coursePlayer.NextLevel();
 				ProceedToLevel();
-				_allowRetryKeyPresses = true;
 			});
 		}
 
@@ -987,19 +989,19 @@ namespace CourseMod.Components.Scenes {
 
 			var level = course.Levels[levelIndex];
 
-			if (level.CutsceneFile != null)
+			if (level.CutsceneFile != null && CourseTools.CutscenesSupported)
 				CourseCutsceneScene.BeginCutscene(level.CutsceneFile, StartLevel);
-
-			else StartLevel();
+			else {
+				if (level.CutsceneFile != null)
+					LogTools.Warning($"Skipping the cutscene of level {levelIndex}: cutscenes aren't supported yet");
+				StartLevel();
+			}
 
 			return;
 
 			void StartLevel() {
 				GameplayPatches.RequestLevelStart();
 
-				// LogTools.Log(
-				// 	$"Transition - Setting PlayStartedLevelIndex {GameplayPatches.CourseState.PlayStartedLevelIndex} -> {GameplayPatches.CourseState.LevelIndex}");
-				// GameplayPatches.CourseState.PlayStartedLevelIndex = GameplayPatches.CourseState.LevelIndex;
 			}
 		}
 
@@ -1022,7 +1024,10 @@ namespace CourseMod.Components.Scenes {
 				_contentTween?.Kill();
 				_contentTween = courseEndUI.DOFade(1, .2f)
 					.SetUpdate(true)
-					.OnComplete(() => _displayingEndScreen = true);
+					.OnComplete(() => {
+						_displayingEndScreen = true;
+						_allowRetryKeyPresses = true;
+					});
 
 				ContentDisplayTime = float.PositiveInfinity;
 			}
@@ -1097,15 +1102,17 @@ namespace CourseMod.Components.Scenes {
 
 		// ---
 
-		public static void BeginCourse(CoursePlayer coursePlayer) {
-			_coursePlayer = coursePlayer;
-			GameplayPatches.CurrentCoursePlayer = coursePlayer;
+		public static void BeginCourse(CoursePlayer coursePlayer) => BeginCourse(coursePlayer, null);
 
+		/// <param name="returnSceneName">The scene to go back to when the player leaves; level select if null.</param>
+		public static void BeginCourse(CoursePlayer coursePlayer, [CanBeNull] string returnSceneName) {
 			var course = coursePlayer.Course;
 
 			Assert.True(course.Levels.Select(l => l.AbsoluteFilePath).All(File.Exists),
 				"One or more levels have missing files");
 			Assert.False(course.Levels.Count == 0, "A course must have at least one level");
+
+			CourseSession.Begin(coursePlayer, returnSceneName);
 
 			LogTools.Log($"course name: {course.Name}");
 			LogTools.Log($"course desc: {course.Description}");
@@ -1135,21 +1142,5 @@ namespace CourseMod.Components.Scenes {
 			}
 		}
 
-		// private static void LoadLevel() => LoadLevel(null);
-		//
-		// private static void LoadLevel([CanBeNull] Action callback) {
-		// 	if (_coursePlayer == null)
-		// 		return;
-		// 	
-		// 	var course = _coursePlayer.Course;
-		// 	var levelIndex = _coursePlayer.Index.Value;
-		// 	LogTools.Log($"Start loading level at index {levelIndex}");
-		//
-		// 	if (course.Levels.Count <= levelIndex)
-		// 		return;
-		//
-		// 	var level = course.Levels[levelIndex];
-		// 	GameplayPatches.SetupGameSceneParameters.LoadLevel(_coursePlayer.CurrentLevelPlayer.CurrentValue, callback);
-		// }
 	}
 }

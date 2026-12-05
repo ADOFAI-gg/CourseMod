@@ -25,16 +25,18 @@ namespace CourseMod.DataModel {
 
 		[JsonIgnore] public string AbsoluteFilePath;
 
-		[JsonIgnore]
-		public LevelMeta LevelMeta =>
-			CourseCollection.LevelMetas.TryGetValue(Path, out var meta) ? meta : RefreshLevelMeta();
+		[JsonIgnore, CanBeNull]
+		public LevelMeta LevelMeta => CourseCollection.GetLevelMeta(AbsoluteFilePath);
 
+		/// <summary>
+		/// Re-reads the level file, bypassing the cache, and copies its checksums into this value.
+		/// </summary>
+		[CanBeNull]
 		public LevelMeta RefreshLevelMeta() {
-			Debug.Log($"Attempting to read {AbsoluteFilePath}");
-			var result = new LevelMeta(AbsoluteFilePath);
+			var result = CourseCollection.GetLevelMeta(AbsoluteFilePath, forceRefresh: true);
 
-			Checksum = result.Checksum;
-			GameplayChecksum = result.GameplayChecksum;
+			Checksum = result?.Checksum;
+			GameplayChecksum = result?.GameplayChecksum;
 
 			return result;
 		}

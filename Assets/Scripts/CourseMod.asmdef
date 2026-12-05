@@ -24,8 +24,6 @@
         "Fluent.Net.dll",
         "R3.dll",
         "UnityFileDialog.dll",
-        "UniTask.dll",
-        "UniTask.DOTween.dll",
         "R3.Unity.dll"
     ],
     "autoReferenced": true,

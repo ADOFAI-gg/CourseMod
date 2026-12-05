@@ -19,7 +19,13 @@ namespace CourseMod.Editor {
 		private const string GameImportScheduledKey = "ADOFAI_ModdingToolkit:ImportScheduled";
 
 		private static readonly string[] BlacklistedAssemblyNames = {
-			"BepInEx.Harmony.dll", "RuntimeUnityEditor.Core.dll", "RuntimeUnityEditor.Bepin5.dll"
+			"BepInEx.Harmony.dll", "RuntimeUnityEditor.Core.dll", "RuntimeUnityEditor.Bepin5.dll",
+			// UMM and Harmony are committed in Assets/Plugins; skip the game's copies,
+			// incl. BepInEx.UMMLoader's UMM (references BepInEx) and BepInEx's HarmonyX and its interop shims
+			"UnityModManager.dll", "dnlib.dll", "0Harmony.dll", "0Harmony20.dll", "HarmonyXInterop.dll",
+			// provided by com.unity.nuget.newtonsoft-json (same 13.0.0.0 assembly version); the game's copy is
+			// explicitly referenced only, which hides the package's auto-referenced one from packages like com.unity.pipeline
+			"Newtonsoft.Json.dll"
 		};
 
 		static GameImporter() {
@@ -32,60 +38,65 @@ namespace CourseMod.Editor {
 			};
 		}
 
-		public static bool ValidateGamePath(string gamePath) {
+		public static bool ValidateGamePath(string gamePath, bool interactive = true) {
 			var filename = Path.GetFileName(gamePath);
 #if UNITY_EDITOR_OSX
-            if (filename == "ADanceOfFireAndIce.app" && Directory.Exists(gamePath))
-            {
-                return true;
-            }
+			if (filename == "ADanceOfFireAndIce.app" && Directory.Exists(gamePath)) {
+				return true;
+			}
 #elif UNITY_EDITOR_LINUX
 			if (filename == "ADanceOfFireAndIce" && File.Exists(gamePath)) {
 				return true;
 			}
 #else
-            if (filename == "A Dance of Fire and Ice.exe" && File.Exists(gamePath))
-            {
-                return true;
-            }
+			if (filename == "A Dance of Fire and Ice.exe" && File.Exists(gamePath)) {
+				return true;
+			}
 #endif
-			EditorUtility.DisplayDialog("Invalid file", "Please select valid adofai executable file", "OK");
+			if (interactive)
+				EditorUtility.DisplayDialog("Invalid file", "Please select valid adofai executable file", "OK");
 
 			return false;
 		}
 
 		[UsedImplicitly]
-		public void SetGamePath(string gamePath) {
-			if (!ValidateGamePath(gamePath)) {
+		public void SetGamePath(string gamePath, bool interactive = true) {
+			if (!ValidateGamePath(gamePath, interactive)) {
 				throw new ArgumentException("Invalid game path");
 			}
 
 #if UNITY_EDITOR_OSX
-            GamePath = gamePath;
-            GameExecutable = gamePath;
-            ModdingRoot = Path.GetDirectoryName(gamePath);
-            DataPath = Path.Combine(gamePath, "Contents", "Resources", "Data");
+			GamePath = gamePath;
+			GameExecutable = gamePath;
+			ModdingRoot = Path.GetDirectoryName(gamePath);
+			DataPath = Path.Combine(gamePath, "Contents", "Resources", "Data");
 #elif UNITY_EDITOR_LINUX
 			GamePath = Path.GetDirectoryName(gamePath)!;
 			GameExecutable = gamePath;
 			ModdingRoot = GamePath;
 			DataPath = Path.Combine(GamePath, "ADanceOfFireAndIce_Data");
 #else
-            GamePath = Path.GetDirectoryName(gamePath)!;
-            GameExecutable = gamePath;
-            ModdingRoot = GamePath;
-            DataPath = Path.Combine(GamePath, "A Dance of Fire and Ice_Data");
+			GamePath = Path.GetDirectoryName(gamePath)!;
+			GameExecutable = gamePath;
+			ModdingRoot = GamePath;
+			DataPath = Path.Combine(GamePath, "A Dance of Fire and Ice_Data");
 #endif
 		}
 
-		public void Import() {
+		/// <param name="interactive">
+		/// when false, never shows a dialog or restarts the editor; an existing package is overwritten in place,
+		/// same as answering "Cancel" to the restart prompt
+		/// </param>
+		public void Import(bool interactive = true) {
 			var scheduled = EditorPrefs.GetBool(GameImportScheduledKey);
 			EditorPrefs.SetBool(GameImportScheduledKey, false);
-			if (Directory.Exists(_packagePath) && !scheduled) {
+			if (Directory.Exists(_packagePath) && !scheduled && !interactive) {
+				Debug.LogWarning("Package already exists, overwriting in place. Restart the editor if assemblies fail to reload.");
+			} else if (Directory.Exists(_packagePath) && !scheduled) {
 				if (EditorUtility.DisplayDialog("Package already exists",
-					    "The package is already created. You should restart the editor after deleting the package to properly load it. Do you want to restart unity editor?",
-					    "OK",
-					    "Cancel")) {
+						"The package is already created. You should restart the editor after deleting the package to properly load it. Do you want to restart unity editor?",
+						"OK",
+						"Cancel")) {
 					Directory.Delete(_packagePath, true);
 					EditorPrefs.SetBool(GameImportScheduledKey, true);
 					AssetDatabase.SaveAssets();
@@ -98,9 +109,10 @@ namespace CourseMod.Editor {
 
 			CreatePackage();
 			CopyAssemblies();
-			AssetDatabase.Refresh();
+			UnityEditor.PackageManager.Client.Resolve();
+			AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
 
-			Debug.Log("");
+			Debug.Log("Import complete");
 		}
 
 		private void CreatePackage() {
@@ -114,10 +126,16 @@ namespace CourseMod.Editor {
 		private static readonly string[] PluginDirectoryNames = { "AnyCPU", "x86_64" };
 		private static readonly string[] UfbLibraryFilenames = { "libufb.so", "ufb.dll" };
 		private void CopyAssemblies() {
+			// skip what the editor itself already loaded; assemblies loaded from our own package are refreshed
+			var packageDir = Path.GetFullPath(_packagePath) + Path.DirectorySeparatorChar;
 			var assemblyPaths = new List<string>();
 			foreach (var asm in AppDomain.CurrentDomain.GetAssemblies()) {
 				try {
-					assemblyPaths.Add(asm.Location);
+					var location = asm.Location;
+					if (string.IsNullOrEmpty(location) || Path.GetFullPath(location).StartsWith(packageDir))
+						continue;
+
+					assemblyPaths.Add(location);
 				} catch (Exception) {
 					// ignored
 				}
@@ -125,17 +143,9 @@ namespace CourseMod.Editor {
 
 			var assemblyNames = (from path in assemblyPaths select Path.GetFileName(path)).ToList();
 			var managedDir = Path.Combine(DataPath, "Managed");
-			var bepInExDir = Path.Combine(ModdingRoot, "BepInEx");
-
-			var dirs = new[] { managedDir, bepInExDir };
-
-			foreach (var dir in dirs) {
-				if (!Directory.Exists(dir)) continue;
-
-				var files = Directory.GetFiles(dir, "*.dll", SearchOption.AllDirectories);
-				foreach (var file in files) {
+			if (Directory.Exists(managedDir)) {
+				foreach (var file in Directory.GetFiles(managedDir, "*.dll", SearchOption.AllDirectories))
 					CopyFile(file, assemblyNames);
-				}
 			}
 
 			var pluginsDir = Path.Combine(DataPath, "Plugins");
@@ -151,43 +161,55 @@ namespace CourseMod.Editor {
 			}
 		}
 
-		private void CopyFile(string file, List<string> assemblyNames)
-		{
+		private void CopyFile(string file, List<string> assemblyNames) {
 			var name = Path.GetFileName(file);
 			if (assemblyNames.Contains(name)) return;
 			if (BlacklistedAssemblyNames.Contains(name)) return;
 
 			var dest = Path.Combine(_packagePath, name);
-			File.Copy(file, dest, true);
+			try {
+				File.Copy(file, dest, true);
+			} catch (IOException e) {
+				// a loaded assembly can be locked (e.g. on Windows); keep the old copy, still refresh its import settings
+				Debug.LogWarning($"Could not overwrite {name}, keeping the existing copy: {e.Message}");
+			}
+
 			File.WriteAllText(dest + ".meta", GetMetaFileContent(file));
 		}
 
-		private static string GetMetaFileContent(string filename)
-		{
-			StringBuilder b = new($@"
-fileFormatVersion:
-    guid: {GUID.Generate()}
+		private static string GetMetaFileContent(string filename) {
+			var meta = new StringBuilder($@"fileFormatVersion: 2
+guid: {GUID.Generate()}
 PluginImporter:
-    isExplicitlyReferenced: 1
-    validateReferences: 1");
+  serializedVersion: 2
+  isExplicitlyReferenced: 1
+  validateReferences: 1
+");
 
-			if (filename.Contains("UniTask"))
-			{
-				b.Append(@"
-	platformData:
-	    Any:
-	      enabled: 0
-	      settings:
-	        Exclude Android: 1
-	        Exclude Editor: 1
-	        Exclude Linux64: 1
-	        Exclude OSXUniversal: 1
-	        Exclude Win: 1
-	        Exclude Win64: 1
-	        Exclude iOS: 1");
+			// UniTask's runtime hooks misbehave inside the editor (e.g. "Script error: OnParticleUpdateJobScheduled");
+			// keep it for player builds only. YAML must be indented with spaces, or Unity ignores the block.
+			if (filename.Contains("UniTask")) {
+				meta.Append(@"  platformData:
+  - first:
+      : Any
+    second:
+      enabled: 0
+      settings:
+        Exclude Editor: 1
+  - first:
+      Any: 
+    second:
+      enabled: 1
+      settings:
+        Exclude Editor: 1
+  - first:
+      Editor: Editor
+    second:
+      enabled: 0
+");
 			}
 
-			return b.ToString();
+			return meta.ToString();
 		}
 	}
 }

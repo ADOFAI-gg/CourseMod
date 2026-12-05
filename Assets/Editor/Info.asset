@@ -11,15 +11,15 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 89933e6dacca45a392b40c2a2faf04d5, type: 3}
   m_Name: Info
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier: CourseMod.Editor::CourseMod.Editor.ModInfo
   AssemblyName: CourseMod.dll
   EntryMethod: CourseMod.Entry.Load
   Id: CourseMod
   DisplayName: Course Mod
   Author: ADOFAI.gg
-  Version: 0.1.0-beta.5
+  Version: 0.2.0-beta.2
   HomePage: 
-  Repository: 
+  Repository: https://github.com/ADOFAI-gg/CourseMod
   ContentType: 
   ManagerVersion: 
   GameVersion: 

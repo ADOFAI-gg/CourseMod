@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace CourseMod.Exceptions {
 	public sealed class AssertionException : Exception {

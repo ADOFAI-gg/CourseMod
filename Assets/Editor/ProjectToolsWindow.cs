@@ -322,28 +322,28 @@ namespace CourseMod.Editor {
 						string initialDirectory;
 						string extension;
 						// ReSharper restore JoinDeclarationAndInitializer
-						
-						#if UNITY_EDITOR_WIN
+
+#if UNITY_EDITOR_WIN
 						initialDirectory = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\A Dance of Fire and Ice";
 						extension = "exe";
-						#elif UNITY_EDITOR_OSX
+#elif UNITY_EDITOR_OSX
 						initialDirectory = "~/Library/Application Support/Steam/steamapps/common/ADanceOfFireAndIce";
 						extension = "app";
-						#elif UNITY_EDITOR_LINUX
+#elif UNITY_EDITOR_LINUX
 						initialDirectory = "~/.local/share/Steam/steamapps/common/A Dance of Fire and Ice";
 						extension = string.Empty;
-						#else
+#else
 						initialDirectory = Application.dataPath;
 						extension = string.Empty;
-						#endif
+#endif
 
 						var executablePath = EditorUtility.OpenFilePanel("Find Game Executable", initialDirectory, extension);
-						
+
 						if (!string.IsNullOrEmpty(executablePath))
 							adofaiPath = executablePath;
 					}
 					GUILayout.EndHorizontal();
-					
+
 					var modifiedPath = config.adofaiPath != adofaiPath;
 					var modified = modifiedPath;
 
@@ -433,13 +433,13 @@ namespace CourseMod.Editor {
 							config.buildEveryPlatform = buildEveryPlatform;
 							modified = true;
 						}
-						
+
 						GUILayout.Space(8);
 
 						if (!buildEveryPlatform) {
 							using (new ExtendedGUILayout.IndentScope(20)) {
 								var buildTargets = config.BuildPlatforms;
-								
+
 								using (new GUILayout.HorizontalScope()) {
 									var buildTargetModified = false;
 
@@ -451,10 +451,10 @@ namespace CourseMod.Editor {
 										config.BuildPlatforms = buildTargets;
 										modified = true;
 									}
-									
+
 									void BuildTargetUI(BuildTarget b) {
 										var isAssigned = buildTargets.Contains(b);
-										
+
 										var buildTargetColor = isAssigned
 											? Color.green
 											: Color.gray;
@@ -463,7 +463,7 @@ namespace CourseMod.Editor {
 
 										if (isAssigned)
 											buildTargetString = $"<b>{buildTargetString}</b>";
-									
+
 										ExtendedGUILayout.SetGUIBackgroundColor(buildTargetColor);
 										if (GUILayout.Button(buildTargetString)) {
 											if (isAssigned)
@@ -482,7 +482,7 @@ namespace CourseMod.Editor {
 
 								GUILayout.Label($"<color=#999999>{buildTargetMessage}</color>");
 							}
-							
+
 							string GetBuildTargetString(BuildTarget b) => b switch {
 								BuildTarget.StandaloneWindows64 => "Windows",
 								BuildTarget.StandaloneOSX => "MacOS",
@@ -638,7 +638,7 @@ namespace CourseMod.Editor {
 					using (new GUILayout.HorizontalScope()) {
 						// checkbox position misaligns for some reason?? so we have to manually add the space
 						GUILayout.Space(4);
-						
+
 						var autoDeleteBuilds =
 							GUILayout.Toggle(config.automaticallyDeleteBuilds, "Automatically Delete Builds");
 
@@ -786,8 +786,7 @@ namespace CourseMod.Editor {
 			_firstRender = false;
 		}
 
-		private static void SwitchToScene(string sceneName) // copied from adofai code haha
-		{
+		private static void SwitchToScene(string sceneName) { // copied from adofai code haha
 			if (Application.isPlaying) {
 				if (sceneName.Contains('/'))
 					sceneName = sceneName.Split('/').Last();
@@ -824,12 +823,12 @@ namespace CourseMod.Editor {
 		private static void OpenTerminal(string path) {
 			var process = new Process();
 
-			#if UNITY_EDITOR_LINUX
+#if UNITY_EDITOR_LINUX
 			process.StartInfo.FileName = "konsole";
 			process.StartInfo.Arguments = $"--workdir \"{path}\"";
-			#else
+#else
 			throw new NotImplementedException();
-			#endif
+#endif
 
 			process.Start();
 		}

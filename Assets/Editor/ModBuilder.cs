@@ -38,6 +38,7 @@ namespace CourseMod.Editor {
 				Debug.Log($"extra defines: {string.Join(", ", _defines)}");
 
 				WriteModInfo();
+				CopyDistributedFiles();
 				await BuildAssemblies();
 				if (allPlatforms) {
 					BuildAllAssetBundles();
@@ -64,11 +65,8 @@ namespace CourseMod.Editor {
 		}
 
 		private async Task BuildAssemblies() {
-			var names = new[] {
-				"CourseMod", "Newtonsoft.Json", "Microsoft.NET.StringTools",
-				"Reflex", "System.Diagnostics.DiagnosticSource", "ImGui.NET", 
-				"Fluent.Net"
-			};
+			// Newtonsoft.Json is provided by the game at runtime; shipping a copy would load a second build of it
+			var names = new[] { "CourseMod", "Fluent.Net" };
 
 			var namesSuffixed = names.Select(x => x + ".dll").ToList();
 			var assemblies = CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies)
@@ -173,6 +171,14 @@ namespace CourseMod.Editor {
 		}
 
 		private void WriteModInfo() => ModInfo.Info.WriteToFile(Path.Combine(_buildPath, "Info.json"));
+
+		// shipped next to the mod; the in-game settings panel reads AI-DISCLOSURE.md
+		private static readonly string[] DistributedFiles = { "LICENSE", "AI-DISCLOSURE.md" };
+
+		private void CopyDistributedFiles() {
+			foreach (var file in DistributedFiles)
+				File.Copy(file, Path.Combine(_buildPath, file), overwrite: true);
+		}
 
 		private void BuildAssetBundlesForCurrentPlatform() {
 			BuildAssetBundlesForPlatform(PlatformToBuildTarget(Application.platform));
