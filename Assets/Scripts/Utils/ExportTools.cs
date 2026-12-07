@@ -137,7 +137,7 @@ namespace CourseMod.Utils {
 			using var archive = new ZipArchive(stream, ZipArchiveMode.Create);
 
 			foreach (var file in files)
-				archive.CreateEntryFromFile(file, GetTargetFileName(courseDirectory, filename, file));
+				archive.CreateEntryFromFile(file, GetTargetFileName(courseDirectory, null, file).Replace('\\', '/'));
 		}
 
 		public static void CopyFiles([CanBeNull] string targetDirectory, [NotNull] string coursePath) {
@@ -168,6 +168,115 @@ namespace CourseMod.Utils {
 					Directory.CreateDirectory(distDirectory!);
 
 				File.Copy(file, dist, true);
+			}
+		}
+
+		/// <summary>
+		/// Copies what a course uses (its thumbnail, its levels and the files they reference) from the course's folder
+		/// into the folder of <paramref name="targetCoursePath"/>, keeping their layout, and returns the course pointed
+		/// at the copies. A file already in the target is overwritten when its contents differ. A level outside the course's folder isn't
+		/// copied: its path is rewritten to keep pointing at the original.
+		/// </summary>
+		public static Course CopyCourseAssets(Course course, [NotNull] string targetCoursePath) {
+			var sourceDirectory = Path.GetDirectoryName(course.FilePath);
+			var targetDirectory = Path.GetDirectoryName(targetCoursePath)!;
+			course.FilePath = targetCoursePath;
+
+			if (string.IsNullOrEmpty(sourceDirectory) ||
+				string.Equals(Path.GetFullPath(sourceDirectory), Path.GetFullPath(targetDirectory), StringComparison.Ordinal))
+				return course;
+
+			ref var settings = ref course.Settings;
+			if (!string.IsNullOrEmpty(settings.BackgroundSpritePath)) {
+				var source = Path.Combine(sourceDirectory, settings.BackgroundSpritePath);
+
+				// A thumbnail outside the course folder is copied next to the course file.
+				if (!IsInsideDirectory(settings.BackgroundSpritePath))
+					settings.BackgroundSpritePath = Path.GetFileName(source);
+
+				CopyIfDifferent(source, Path.Combine(targetDirectory, settings.BackgroundSpritePath));
+			}
+
+			var levels = new List<CourseLevel>(course.Levels.Count);
+			foreach (var original in course.Levels) {
+				var level = original;
+
+				if (!IsInsideDirectory(level.Path) || !File.Exists(level.AbsoluteFilePath)) {
+					if (!IsInsideDirectory(level.Path))
+						level.Path = Path.GetRelativePath(targetDirectory, level.AbsoluteFilePath);
+					else
+						LogTools.Warning($"Not copying missing level {level.AbsoluteFilePath}");
+
+					levels.Add(level);
+					continue;
+				}
+
+				var files = GetLevelFiles(level.AbsoluteFilePath).ToList();
+				if (level.GetCutsceneFileUrl() is { } cutscene)
+					files.Add(cutscene);
+
+				foreach (var file in files) {
+					var relative = Path.GetRelativePath(sourceDirectory, file);
+
+					if (IsInsideDirectory(relative))
+						CopyIfDifferent(file, Path.Combine(targetDirectory, relative));
+					else
+						LogTools.Warning($"Not copying {file}: it is outside the course folder {sourceDirectory}");
+				}
+
+				level.AbsoluteFilePath = Path.Combine(targetDirectory, level.Path);
+				levels.Add(level);
+			}
+
+			course.Levels = levels;
+			return course;
+
+			static bool IsInsideDirectory([NotNull] string relativePath) =>
+				!Path.IsPathRooted(relativePath) &&
+				relativePath != ".." &&
+				!relativePath.StartsWith("../", StringComparison.Ordinal) &&
+				!relativePath.StartsWith("..\\", StringComparison.Ordinal);
+
+			static void CopyIfDifferent(string source, string destination) {
+				if (!File.Exists(source)) {
+					LogTools.Warning($"Not copying missing file {source}");
+					return;
+				}
+
+				if (File.Exists(destination)) {
+					if (FilesAreEqual(source, destination))
+						return;
+
+					LogTools.Warning($"Overwriting {destination} with {source}");
+				}
+
+				Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+				File.Copy(source, destination, true);
+			}
+
+			static bool FilesAreEqual(string a, string b) {
+				if (new FileInfo(a).Length != new FileInfo(b).Length)
+					return false;
+
+				using var streamA = File.OpenRead(a);
+				using var streamB = File.OpenRead(b);
+				var bufferA = new byte[81920];
+				var bufferB = new byte[81920];
+
+				int read;
+				while ((read = streamA.Read(bufferA, 0, bufferA.Length)) > 0) {
+					var offset = 0;
+					while (offset < read) {
+						var readB = streamB.Read(bufferB, offset, read - offset);
+						if (readB == 0) return false;
+						offset += readB;
+					}
+
+					if (!bufferA.AsSpan(0, read).SequenceEqual(bufferB.AsSpan(0, read)))
+						return false;
+				}
+
+				return true;
 			}
 		}
 

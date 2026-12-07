@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -123,7 +124,7 @@ namespace CourseMod.Components.Scenes {
 
 		private void AddListeners() {
 			changeThumbnailButton.button.onClick.AddListener(OnChangeThumbnailClicked);
-			deleteThumbnailButton.button.onClick.AddListener(RemoveThumbnail);
+			deleteThumbnailButton.button.onClick.AddListener(OnDeleteThumbnailClicked);
 			addLevelButton.button.onClick.AddListener(AddAndChangeSelectLevel);
 			selectionTestPlayButton.button.onClick.AddListener(() =>
 				RunWithUnsavedCheck(EditorPopupType.UnsavedContinue, SelectionTestPlay));
@@ -222,6 +223,10 @@ namespace CourseMod.Components.Scenes {
 		}
 
 		private void Start() {
+			// A course handed over by the course select scene is saved back to its own file, not the last one the editor opened.
+			if (CurrentCourse?.FilePath is { } handedOverPath)
+				PlayerSettings.LastOpenedEditorFilePath = handedOverPath;
+
 			LastOpenedCoursePath = PlayerSettings.LastOpenedEditorFilePath;
 			var lastCopyrightNotice = PlayerSettings.LastCopyrightNoticeCloseTime;
 			var now = DateTime.Now;
@@ -532,11 +537,20 @@ namespace CourseMod.Components.Scenes {
 			}
 
 
-			CurrentCourse ??= Course.Default;
+			if (CurrentCourse == null) {
+				var newCourse = Course.Default;
+				newCourse.FilePath = LastOpenedCoursePath;
+				CurrentCourse = newCourse;
+			}
 
 			ApplyUIToCourse();
 
 			var course = CurrentCourse.Value;
+
+			// Saving to another file ("Save As"): bring the thumbnail and levels along, so the relative paths still resolve.
+			var savedElsewhere = course.FilePath != LastOpenedCoursePath;
+			if (savedElsewhere)
+				course = ExportTools.CopyCourseAssets(course, LastOpenedCoursePath!);
 
 			course.Settings.BackgroundSpritePath =
 				ReplaceSlash(course.Settings.BackgroundSpritePath);
@@ -554,6 +568,12 @@ namespace CourseMod.Components.Scenes {
 
 			CurrentCourse = course;
 			File.WriteAllText(LastOpenedCoursePath!, JsonConvert.SerializeObject(CurrentCourse, Formatting.Indented));
+
+			if (savedElsewhere) {
+				// The level list and thumbnail still hold the old folder's absolute paths.
+				levelList.Clear();
+				ApplyCourseToUI();
+			}
 
 			SetDirty(false);
 
@@ -637,6 +657,12 @@ namespace CourseMod.Components.Scenes {
 				File.Copy(path, copyPath, true);
 
 			if (!TryChangeThumbnail(copyPath)) RemoveThumbnail();
+			TryApplyChanges();
+		}
+
+		private void OnDeleteThumbnailClicked() {
+			RemoveThumbnail();
+			TryApplyChanges();
 		}
 
 		private bool TryChangeThumbnail([System.Diagnostics.CodeAnalysis.NotNull] string path) {
@@ -662,10 +688,10 @@ namespace CourseMod.Components.Scenes {
 			if (byteSize < 1024)
 				return byteSize + " B";
 			if (byteSize < 1024 * 1024)
-				return (byteSize / 1024.0).ToString("F2") + " KB";
+				return (byteSize / 1024.0).ToString("F2", CultureInfo.InvariantCulture) + " KB";
 			if (byteSize < 1024 * 1024 * 1024)
-				return (byteSize / (1024.0 * 1024.0)).ToString("F2") + " MB";
-			return (byteSize / (1024.0 * 1024.0 * 1024.0)).ToString("F2") + " GB";
+				return (byteSize / (1024.0 * 1024.0)).ToString("F2", CultureInfo.InvariantCulture) + " MB";
+			return (byteSize / (1024.0 * 1024.0 * 1024.0)).ToString("F2", CultureInfo.InvariantCulture) + " GB";
 		}
 
 		private void RemoveThumbnail() {

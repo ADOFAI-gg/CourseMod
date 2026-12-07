@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using CourseMod.DataModel;
 using CourseMod.Utils;
+using Newtonsoft.Json;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Assert;
 
@@ -43,6 +44,21 @@ namespace CourseMod.Tests {
 		[Test]
 		public void CourseChecksumIsUnchanged() =>
 			Assert.AreEqual(CourseChecksum, ChecksumTools.ComputeCourseChecksum(ReadFixture()).Hash);
+
+		[Test]
+		public void LegacyThumbnailFileKeyIsReadButNotWritten() {
+			var json = File.ReadAllText(Path.Combine(FixtureDirectory, "main.course"));
+			var legacyJson = json.Replace("\"backgroundSpritePath\"", "\"thumbnailFile\"");
+			Assert.AreNotEqual(json, legacyJson);
+
+			var current = JsonConvert.DeserializeObject<Course>(json);
+			var legacy = JsonConvert.DeserializeObject<Course>(legacyJson);
+
+			Assert.AreEqual("bg.png", legacy.Settings.BackgroundSpritePath);
+			StringAssert.DoesNotContain("thumbnailFile", JsonConvert.SerializeObject(legacy));
+			Assert.AreEqual(ChecksumTools.ComputeCourseChecksum(current).Hash,
+				ChecksumTools.ComputeCourseChecksum(legacy).Hash);
+		}
 
 		[Test]
 		public void UnversionedCoursesWithEqualLevelCountsGetDistinctIds() {
