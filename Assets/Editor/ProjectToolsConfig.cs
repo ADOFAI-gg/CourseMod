@@ -120,15 +120,15 @@ namespace CourseMod.Editor {
 			}
 
 #if UNITY_EDITOR_LINUX
-			// mods are loaded through BepInEx (doorstop), which only hooks in when launched by this script
+			// mods are loaded through UMM (doorstop), which only hooks in when launched by this script
 			var gameDirectory = Path.GetDirectoryName(adofaiPath)!;
-			var bepInExScript = Path.Combine(gameDirectory, "run_bepinex.sh");
-			if (File.Exists(bepInExScript)) {
+			var ummScript = Path.Combine(gameDirectory, "run.sh");
+			if (File.Exists(ummScript)) {
 				// on NixOS the dynamically-linked game needs an FHS env; prefer steam-run when available
 				var steamRun = FindOnPath("steam-run");
 				var startInfo = steamRun != null
-					? new ProcessStartInfo(steamRun, $"/bin/sh \"{bepInExScript}\" \"{adofaiPath}\"")
-					: new ProcessStartInfo("/bin/sh", $"\"{bepInExScript}\" \"{adofaiPath}\"");
+					? new ProcessStartInfo(steamRun, $"/bin/sh \"{ummScript}\" \"{adofaiPath}\"")
+					: new ProcessStartInfo("/bin/sh", $"\"{ummScript}\" \"{adofaiPath}\"");
 				startInfo.WorkingDirectory = gameDirectory;
 				startInfo.UseShellExecute = false;
 				Process.Start(startInfo);
