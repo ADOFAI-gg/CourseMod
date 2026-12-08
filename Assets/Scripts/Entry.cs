@@ -29,8 +29,15 @@ namespace CourseMod {
 		private static DebugSettings _debugSettings;
 #endif
 
-		public static void Load(UnityModManager.ModEntry modEntry) {
+		public static bool Load(UnityModManager.ModEntry modEntry) {
 			ModEntry = modEntry;
+
+			if (GameCompatibility.MissingMembers is { Count: > 0 } missing) {
+				modEntry.Logger.Error("This game version is too old for CourseMod; update the game. Missing: " +
+									  string.Join(", ", missing));
+				return false;
+			}
+
 			modEntry.OnToggle = OnToggle;
 			modEntry.OnGUI = OnSettingsGUI;
 #if DEBUG
@@ -63,6 +70,7 @@ namespace CourseMod {
 			Thread.CurrentThread.Name ??= "Main Thread";
 
 			I18N.Setup();
+			return true;
 		}
 
 		private static bool OnToggle(UnityModManager.ModEntry _, bool value) {

@@ -6,22 +6,24 @@ namespace CourseMod.DataModel {
 		public HitMargin? CurrentHitMargin;
 		public int[] HitMarginsCount;
 
-		/// <summary>
-		/// The game's current count of player floors (<c>scrLevelMaker.PlayerHitFloors</c>), or null if unknown. It's
-		/// only final once the level has started, so it comes with every hit.
-		/// </summary>
-		public int? PlayerHitFloorCount;
+		// The game's X-accuracies after this hit (scrMarginTracker), as fractions.
 
-		/// <summary>
-		/// The player floors after <see cref="CurrentFloor"/>, which X-accuracy counts as unhit, or null if unknown. Taken
-		/// from where the planet is rather than from the judgements: with No Fail a miss moves the planet on too.
-		/// </summary>
-		public int? PlayerFloorsLeft;
+		/// <summary>Over the judgements so far (<c>percentXAcc</c>).</summary>
+		public float XAccuracy;
+
+		/// <summary>Over the whole level; floors not reached yet count as 0 (<c>progressiveXAcc</c>).</summary>
+		public float ProgressiveXAccuracy;
+
+		/// <summary>If every floor not reached yet were perfect (<c>maxPossibleXAcc</c>).</summary>
+		public float MaxPossibleXAccuracy;
 
 		public static readonly LevelProgressFromPatch Default = new() {
 			CurrentFloor = 0,
 			CurrentHitMargin = null,
 			HitMarginsCount = HitMarginTools.DefaultHitMarginsCount,
+			XAccuracy = 1,
+			ProgressiveXAccuracy = 0,
+			MaxPossibleXAccuracy = 1,
 		};
 	}
 }

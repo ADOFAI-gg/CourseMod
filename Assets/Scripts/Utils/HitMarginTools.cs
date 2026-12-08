@@ -16,47 +16,6 @@ namespace CourseMod.Utils {
 			return true;
 		}
 
-		/// <summary>
-		/// Judgments of floors the player has to hit, the ones that move the planet on. Misses and deaths stay on the
-		/// floor, Auto and Midspin floors aren't player floors, and FailedFloor covers floors skipped by dying.
-		/// </summary>
-		private static readonly HitMargin[] JudgedPlayerFloorHitMargins = {
-			HitMargin.VeryEarly, HitMargin.EarlyPerfect, HitMargin.PerfectMinus, HitMargin.XPerfect,
-			HitMargin.PerfectPlus, HitMargin.LatePerfect, HitMargin.VeryLate, HitMargin.FailedFloor,
-		};
-
-		/// <summary>
-		/// The judgement moves the planet on to the floor it judged: a hit, or a miss with No Fail.
-		/// </summary>
-		public static bool MovesThePlanetOn(this HitMargin hitMargin, bool noFail) =>
-			hitMargin == HitMargin.FailMiss
-				? noFail
-				: hitMargin != HitMargin.FailedFloor && Array.IndexOf(JudgedPlayerFloorHitMargins, hitMargin) >= 0;
-
-		public static int CountJudgedPlayerFloors(this int[] hitMarginsCount) =>
-			JudgedPlayerFloorHitMargins.Sum(hitMargin => TryGetHitMarginCount(hitMarginsCount, hitMargin, out var count) ? count : 0);
-
-		// Like the game's own XAcc, only player hit margins (those with a weight) count: Auto and Midspin are left out.
-		public static float EvaluateXAccuracy(this int[] hitMarginsCount) =>
-			EvaluateXAccuracyInternal(hitMarginsCount);
-		public static float EvaluateAbsoluteXAccuracy(this int[] hitMarginsCount, int unhitPlayerFloors) =>
-			EvaluateXAccuracyInternal(hitMarginsCount, 0, unhitPlayerFloors);
-		public static float EvaluateMaxPossibleXAccuracy(this int[] hitMarginsCount, int unhitPlayerFloors) =>
-			EvaluateXAccuracyInternal(hitMarginsCount, unhitPlayerFloors, unhitPlayerFloors);
-
-		private static float EvaluateXAccuracyInternal(int[] hitMarginsCount, int padFloorSum = 0, int padFloorDivisor = 0) {
-			var weightSum = (double) padFloorSum;
-			var divisor = padFloorDivisor;
-
-			for (var i = 0; i < hitMarginsCount.Length; i++) {
-				if (((HitMargin) i).ToXAccWeight() is not { } weight) continue;
-				weightSum += hitMarginsCount[i] * weight;
-				divisor += hitMarginsCount[i];
-			}
-
-			return DivideXAccuracy(weightSum, divisor);
-		}
-
 		/// <summary>With nothing judged yet, X-accuracy is 100%.</summary>
 		public static float DivideXAccuracy(double weightSum, int divisor) =>
 			divisor <= 0

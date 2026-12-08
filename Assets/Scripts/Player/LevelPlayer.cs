@@ -29,24 +29,27 @@ namespace CourseMod.Player {
 		private readonly int _tiles;
 
 		public void Initialize() {
-			GameplayPatches.SetupGameSceneParameters.LoadLevel(
-				this,
-				() => {
-					OnLevelLoaded();
-					CanStartPlaying.Value = true;
-				});
+			GameplayPatches.SetupGameSceneParameters.LoadLevel(this, () => CanStartPlaying.Value = true);
+
+			// The game only settles its player floors when the level starts, so an old record finishes migrating on
+			// the first real hit, not on load.
+			_migrationOnFirstHit?.Dispose();
+			_migrationOnFirstHit = Stats.ScoreUpdated
+				.Where(score => score.CurrentHitMargin != null)
+				.Take(1)
+				.Subscribe(_ => CompleteRecordMigration());
 		}
 
-		private void OnLevelLoaded() {
+		[CanBeNull] private IDisposable _migrationOnFirstHit;
+
+		private void CompleteRecordMigration() {
 			var levelMaker = scrLevelMaker.instance;
 			if (!levelMaker) {
-				LogTools.Warning("No level maker after loading the level; X-accuracy counts every tile as a player floor");
+				LogTools.Warning("No level maker; can't finish migrating this level's play record");
 				return;
 			}
 
-			var playerHitFloors = levelMaker.PlayerHitFloors.Count;
-			Stats.PlayerHitFloorCount.Value = playerHitFloors;
-			_coursePlayer.Course.CompleteRecordMigration(Index, playerHitFloors);
+			_coursePlayer.Course.CompleteRecordMigration(Index, levelMaker.PlayerHitFloors.Count);
 		}
 
 		public void Fail(bool performDeath, [CanBeNull] string deathReason = null) {
@@ -65,8 +68,8 @@ namespace CourseMod.Player {
 				GameplayChecksum = Level.LevelMeta?.GameplayChecksum ?? Level.GameplayChecksum,
 				HitMargins = SerializableHitMargins.FromHitMarginsCount(Stats.HitMarginsCount.CurrentValue),
 				LevelNumber = Index,
-				// a cleared level has no floors left to count as unhit, whatever the last hit's timing
-				XAccuracy = failed ? Stats.AbsoluteXAccuracy.CurrentValue : Stats.HitMarginsCount.CurrentValue.EvaluateXAccuracy(),
+				// a failed level counts the floors it never reached as 0; for a cleared one the two are equal
+				XAccuracy = failed ? Stats.ProgressiveXAccuracy.CurrentValue : Stats.XAccuracy.CurrentValue,
 				TotalFloors = _tiles,
 				Failed = failed
 			};
@@ -82,6 +85,7 @@ namespace CourseMod.Player {
 		}
 
 		public void Dispose() {
+			_migrationOnFirstHit?.Dispose();
 			Stats?.Dispose();
 			CanStartPlaying?.Dispose();
 			PlayFinished?.Dispose();

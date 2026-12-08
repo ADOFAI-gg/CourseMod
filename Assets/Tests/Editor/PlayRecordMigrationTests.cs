@@ -79,17 +79,5 @@ namespace CourseMod.Tests {
 			StringAssert.DoesNotContain("\"perfect\":", json);
 			Assert.AreEqual(3, JsonConvert.DeserializeObject<CoursePlayRecord>(json).Records.Single().HitMargins.LegacyPerfect);
 		}
-
-		[Test]
-		public void LiveXAccuracyIgnoresAutoAndMidspin() {
-			var counts = HitMarginTools.DefaultHitMarginsCount;
-			counts[(int) HitMargin.XPerfect] = 10;
-			counts[(int) HitMargin.Auto] = 5;
-			counts[(int) HitMargin.Midspin] = 5;
-
-			Assert.AreEqual(1f, counts.EvaluateXAccuracy(), Tolerance);
-			Assert.AreEqual(10, counts.CountJudgedPlayerFloors());
-			Assert.AreEqual(10f / 20, counts.EvaluateAbsoluteXAccuracy(10), Tolerance);
-		}
 	}
 }

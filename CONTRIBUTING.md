@@ -41,6 +41,9 @@ installed**; they don't ship the DLL themselves. So:
   `NoInlining` attribute until a major version. They may also read public serialized fields such as
   `CourseTransitionScene.Instance.endMenuTitle` (replaced by `CourseModApi.EndScreenTitle`).
 - A version a caller can see must be a runtime property, never a `const`: constants are compiled into the caller.
+- UMM can't check ADOFAI's version, so `Utils/GameCompatibility.cs` is the minimum game version: when CourseMod
+  starts reading a member a game update added, list it there, and `Entry.Load` refuses older games.
+  Prefer the game's own values (e.g. `scrMarginTracker.percentXAcc`) over re-deriving them.
 - Dependent mods may present a course with their own transition scene (`CourseStartOptions.TransitionSceneName`),
   so the course flow belongs in `CourseTransition` (owned by the session), never in a scene. Patches call the
   flow, not a scene. `CourseTransitionSceneBase` is subclassed from other assemblies: its Unity messages stay

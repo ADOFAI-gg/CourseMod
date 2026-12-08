@@ -7,60 +7,46 @@ using Assert = NUnit.Framework.Assert;
 namespace CourseMod.Tests {
 	public class LevelPlayerStatsTests {
 		[Test]
-		public void XAccuracyFollowsCountsTheGameUpdatesInPlace() {
+		public void CountsFollowTheArrayTheGameUpdatesInPlace() {
 			using var stats = new LevelPlayerStats(4);
 			var counts = HitMarginTools.DefaultHitMarginsCount; // the game reuses one array for the whole level
 
 			counts[(int) HitMargin.XPerfect]++;
 			stats.ScoreUpdated.OnNext(new LevelProgressFromPatch { CurrentFloor = 1, HitMarginsCount = counts });
-			var afterOneHit = stats.AbsoluteXAccuracy.CurrentValue;
 
 			counts[(int) HitMargin.XPerfect] += 3;
 			stats.ScoreUpdated.OnNext(new LevelProgressFromPatch { CurrentFloor = 4, HitMarginsCount = counts });
 
-			Assert.AreEqual(.25f, afterOneHit, 1e-6f);
-			Assert.AreEqual(1f, stats.AbsoluteXAccuracy.CurrentValue, 1e-6f);
 			Assert.AreEqual(4, stats.HitMarginsCount.CurrentValue[(int) HitMargin.XPerfect]);
 		}
 
 		[Test]
-		public void FloorCountFromTheHitReplacesTheOneReadOnLoad() {
-			// 4 tiles, so 4 floors are assumed on load, but the game counts 3 player floors once the level starts
+		public void XAccuraciesAreTheGameValuesOfTheLastHit() {
 			using var stats = new LevelPlayerStats(4);
-			var counts = HitMarginTools.DefaultHitMarginsCount;
 
-			counts[(int) HitMargin.XPerfect] = 3;
 			stats.ScoreUpdated.OnNext(new LevelProgressFromPatch {
-				CurrentFloor = 3, HitMarginsCount = counts, PlayerHitFloorCount = 3,
+				HitMarginsCount = HitMarginTools.DefaultHitMarginsCount,
+				XAccuracy = .9f, ProgressiveXAccuracy = .45f, MaxPossibleXAccuracy = .95f,
 			});
 
-			Assert.AreEqual(1f, stats.AbsoluteXAccuracy.CurrentValue, 1e-6f);
-			Assert.AreEqual(3, stats.PlayerHitFloorCount.Value);
+			Assert.AreEqual(.9f, stats.XAccuracy.CurrentValue);
+			Assert.AreEqual(.45f, stats.ProgressiveXAccuracy.CurrentValue);
+			Assert.AreEqual(.95f, stats.MaxPossibleXAccuracy.CurrentValue);
 		}
 
 		[Test]
-		public void FloorsLeftFromThePlanetBeatJudgementCounting() {
-			// With No Fail two misses moved the planet on: 9 judged floors, 11 player floors, none left
-			using var stats = new LevelPlayerStats(16);
-			var counts = HitMarginTools.DefaultHitMarginsCount;
-			counts[(int) HitMargin.XPerfect] = 9;
-			counts[(int) HitMargin.FailMiss] = 2;
-
+		public void ResetStartsAtNothingJudged() {
+			using var stats = new LevelPlayerStats(4);
 			stats.ScoreUpdated.OnNext(new LevelProgressFromPatch {
-				CurrentFloor = 15, HitMarginsCount = counts, PlayerHitFloorCount = 11, PlayerFloorsLeft = 0,
+				HitMarginsCount = HitMarginTools.DefaultHitMarginsCount,
+				XAccuracy = .5f, ProgressiveXAccuracy = .25f, MaxPossibleXAccuracy = .75f,
 			});
 
-			Assert.AreEqual(counts.EvaluateXAccuracy(), stats.AbsoluteXAccuracy.CurrentValue, 1e-6f);
-		}
+			stats.Reset();
 
-		[Test]
-		public void OnlyHitsAndNoFailMissesMoveThePlanetOn() {
-			Assert.IsTrue(HitMargin.XPerfect.MovesThePlanetOn(false));
-			Assert.IsTrue(HitMargin.VeryLate.MovesThePlanetOn(false));
-			Assert.IsFalse(HitMargin.TooEarly.MovesThePlanetOn(true));
-			Assert.IsFalse(HitMargin.FailOverload.MovesThePlanetOn(true));
-			Assert.IsTrue(HitMargin.FailMiss.MovesThePlanetOn(true));
-			Assert.IsFalse(HitMargin.FailMiss.MovesThePlanetOn(false));
+			Assert.AreEqual(1f, stats.XAccuracy.CurrentValue);
+			Assert.AreEqual(0f, stats.ProgressiveXAccuracy.CurrentValue);
+			Assert.AreEqual(1f, stats.MaxPossibleXAccuracy.CurrentValue);
 		}
 	}
 }
