@@ -162,8 +162,8 @@ build uses the old values: `UnityEditor.AssetDatabase.ImportAsset("Assets/Editor
 UnityEditor.ImportAssetOptions.ForceUpdate); return CourseMod.Editor.ModInfo.Info.Version;`
 
 **3. Launch the game.** With `runApplication` enabled in Project Tools, `ProjectToolsConfig.RunGameProcess()`
-launches it after a build. On Linux, if UMM is loaded through BepInEx, the game must start through
-`run_bepinex.sh` (running the binary directly loads no mods), wrapped in `steam-run` on NixOS.
+launches it after a build. On Linux, UMM's doorstop only loads mods when the game starts through
+`run.sh` (running the binary directly loads no mods), wrapped in `steam-run` on NixOS.
 
 **4. Verify in the logs.** Read the Unity player log (on Linux:
 `~/.config/unity3d/7th Beat Games/A Dance of Fire and Ice/Player.log`; BepInEx setups also write
