@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using CourseMod.Components.Scenes;
 using CourseMod.DataModel;
+using CourseMod.Player;
 using CourseMod.Utils;
 using DG.Tweening;
 using HarmonyLib;
@@ -136,7 +137,7 @@ namespace CourseMod {
 					if (!string.IsNullOrEmpty(coursePath) && File.Exists(coursePath)) {
 						LogTools.Log($"Attempting to read {coursePath}");
 
-						CourseTransitionScene.BeginCourse(new(CourseCollection.ReadSingleCourse(coursePath)));
+						CourseLauncher.Begin(new(CourseCollection.ReadSingleCourse(coursePath)), null);
 
 						// TODO close UI altogether
 					}

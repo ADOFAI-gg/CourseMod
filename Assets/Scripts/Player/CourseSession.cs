@@ -19,6 +19,11 @@ namespace CourseMod.Player {
 		public readonly CoursePlayer Player;
 
 		/// <summary>
+		/// The flow between the levels, which the transition scene presents.
+		/// </summary>
+		public readonly CourseTransition Transition;
+
+		/// <summary>
 		/// The scene to go back to when the player leaves; level select if null.
 		/// </summary>
 		[CanBeNull]
@@ -32,7 +37,7 @@ namespace CourseMod.Player {
 		public bool Paused;
 
 		/// <summary>
-		/// The transition scene holds the level back until its countdown ends.
+		/// The course transition holds the level back until it proceeds.
 		/// </summary>
 		public bool PauseRequested;
 
@@ -68,6 +73,7 @@ namespace CourseMod.Player {
 		private CourseSession(CoursePlayer player, [CanBeNull] string returnSceneName) {
 			Player = player;
 			ReturnSceneName = returnSceneName;
+			Transition = new CourseTransition(player, returnSceneName);
 		}
 
 		/// <summary>
@@ -100,6 +106,7 @@ namespace CourseMod.Player {
 
 			Current = null;
 			CourseModApi.RaiseSessionEnded(ended.Player);
+			ended.Transition.Dispose();
 			ended.Player.Dispose();
 			LogTools.Log("Course session ended");
 		}

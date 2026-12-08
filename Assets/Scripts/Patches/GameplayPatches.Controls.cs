@@ -72,7 +72,7 @@ namespace CourseMod.Patches {
 				if (session == null) return true;
 
 				if (session.Player.Index.Value != 0) {
-					Instance?.ProceedToLevel();
+					session.Transition.RestartLevel();
 
 					__result = new EmptyEnumerator();
 					return false;

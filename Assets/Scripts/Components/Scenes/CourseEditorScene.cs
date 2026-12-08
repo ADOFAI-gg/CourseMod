@@ -18,6 +18,7 @@ using CourseMod.Components.Molecules.Popup;
 using CourseMod.Components.Organisms.EditorLevelList;
 using CourseMod.DataModel;
 using CourseMod.Patches;
+using CourseMod.Player;
 using CourseMod.Utils;
 using DG.Tweening;
 using GDMiniJSON;
@@ -727,7 +728,7 @@ namespace CourseMod.Components.Scenes {
 			course.Levels = courseLevels;
 
 			DOTween.KillAll();
-			CourseTransitionScene.BeginCourse(new(course), SCENE_NAME);
+			CourseLauncher.Begin(new(course), SCENE_NAME);
 		}
 	}
 }

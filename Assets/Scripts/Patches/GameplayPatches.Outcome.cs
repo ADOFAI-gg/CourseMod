@@ -40,7 +40,7 @@ namespace CourseMod.Patches {
 			if (failWithIntent)
 				session.Player.FailFromPlayerIntent();
 
-			Instance?.ShowEndScreen();
+			session.Transition.EnterEnd();
 
 			session.DisplayedEndScreen = true;
 		}
@@ -173,9 +173,9 @@ namespace CourseMod.Patches {
 				LogTools.Log($"Completed level player {currentPlayer.Index}");
 
 				if (currentPlayer.Index == maxLevelIndex)
-					Instance?.ShowEndScreen();
+					session.Transition.EnterEnd();
 				else
-					Instance?.ShowCountdown();
+					session.Transition.EnterNextLevel();
 			}
 		}
 

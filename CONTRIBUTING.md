@@ -41,6 +41,10 @@ installed**; they don't ship the DLL themselves. So:
   `NoInlining` attribute until a major version. They may also read public serialized fields such as
   `CourseTransitionScene.Instance.endMenuTitle` (replaced by `CourseModApi.EndScreenTitle`).
 - A version a caller can see must be a runtime property, never a `const`: constants are compiled into the caller.
+- Dependent mods may present a course with their own transition scene (`CourseStartOptions.TransitionSceneName`),
+  so the course flow belongs in `CourseTransition` (owned by the session), never in a scene. Patches call the
+  flow, not a scene. `CourseTransitionSceneBase` is subclassed from other assemblies: its Unity messages stay
+  `protected virtual`, and changing a hook's name or signature breaks those subclasses like any public member.
 
 ### The DataModel is a data contract
 

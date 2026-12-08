@@ -21,7 +21,11 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace CourseMod.Components.Scenes {
-	public class CourseTransitionScene : MonoBehaviour {
+	/// <summary>
+	/// CourseMod's own transition scene. Dependent mods can present a course with their own scene instead; see
+	/// <see cref="CourseTransitionSceneBase"/>.
+	/// </summary>
+	public class CourseTransitionScene : CourseTransitionSceneBase {
 		[UsedImplicitly] public const string SCENE_NAME = "CourseTransition";
 
 		[Header("Prefabs")] public SelectLevelResultItem levelResultItemPrefab;
@@ -112,9 +116,6 @@ namespace CourseMod.Components.Scenes {
 
 		[CanBeNull] public static CourseTransitionScene Instance;
 
-		private double _countdownValue;
-		private bool _performCountdown;
-		private bool _allowCountdownSkip;
 		private bool _allowRetryKeyPresses;
 		private bool _displayingStartScreen;
 
@@ -134,15 +135,12 @@ namespace CourseMod.Components.Scenes {
 		private int _lastDeathsLeft;
 		private int _lastLivesLeft;
 
-		private readonly List<IDisposable> _disposables = new();
-
-		private CourseResult? _lastCourseResult = null;
+		// the countdown is being skipped: its number runs down from here instead of following the countdown
+		private double? _skipFrom;
 
 		private float ContentDisplayTime { get; set; }
 
-		// the session this scene was opened for; null if the scene was loaded without one
-		[CanBeNull] private CourseSession _session;
-		[CanBeNull] private CoursePlayer _coursePlayer;
+		[CanBeNull] private CoursePlayer _coursePlayer => Transition?.Player;
 
 		private const string MysteriousLevelCover = "???";
 
@@ -151,21 +149,6 @@ namespace CourseMod.Components.Scenes {
 		//
 		// ---
 		//
-
-		private void OnLevelInitialized(LevelPlayer levelPlayer) {
-			_disposables.Add(
-				levelPlayer.CanStartPlaying.Subscribe(value => OnLevelReadyStateChanged(levelPlayer, value)));
-		}
-
-		private void OnLevelReadyStateChanged(LevelPlayer levelPlayer, bool isLevelReady) {
-			if (!isLevelReady)
-				return;
-
-			if (levelPlayer != _coursePlayer.CurrentLevelPlayer.CurrentValue)
-				return;
-
-			AllowCountdownSkip();
-		}
 
 		private void OnAccuracyConstraintUpdate(string xAccuracyString) {
 			UpdateAccuracyConstraintString(xAccuracyString);
@@ -189,22 +172,16 @@ namespace CourseMod.Components.Scenes {
 			_lastLivesLeft = livesLeft;
 		}
 
-		private void OnCourseEnded(CourseResult result) {
-			_lastCourseResult = result;
-		}
-
 		//
 		// ---
 		//
 
-		private void Awake() {
+		protected override void Awake() {
+			base.Awake();
 			Instance = this;
 
-			_session = CourseSession.Current;
-			_coursePlayer = _session?.Player;
-
-			if (_coursePlayer != null) {
-				_disposables.Add(_coursePlayer.CurrentLevelPlayer
+			if (Transition != null) {
+				Disposables.Add(_coursePlayer.CurrentLevelPlayer
 					.Select(player =>
 						player == null
 							? Observable.Return(1f.ToAccuracyNotation())
@@ -212,10 +189,10 @@ namespace CourseMod.Components.Scenes {
 								? Observable.Return("-")
 								: player.Stats.MaxPossibleXAccuracy.Select(constraint => constraint.ToAccuracyNotation()))
 					.Switch().Subscribe(OnAccuracyConstraintUpdate));
-				_disposables.Add(_coursePlayer.ConstraintChecker.DeathConstraint.Subscribe(OnDeathConstraintUpdate));
-				_disposables.Add(_coursePlayer.ConstraintChecker.LifeConstraint.Subscribe(OnLifeConstraintUpdate));
-				_disposables.Add(_coursePlayer.LevelPlayerInitialized.Subscribe(OnLevelInitialized));
-				_disposables.Add(_coursePlayer.CourseEnded.Subscribe(OnCourseEnded));
+				Disposables.Add(_coursePlayer.ConstraintChecker.DeathConstraint.Subscribe(OnDeathConstraintUpdate));
+				Disposables.Add(_coursePlayer.ConstraintChecker.LifeConstraint.Subscribe(OnLifeConstraintUpdate));
+				Disposables.Add(Transition.CanSkipCountdown.Where(canSkip => canSkip).Subscribe(_ => ShowCountdownSkipHint()));
+				Disposables.Add(Transition.Countdown.TimeLeft.Subscribe(OnCountdownTick));
 			}
 
 			_chipBackgroundColor = sidebarAccuracyConstraintChipBackground.color;
@@ -224,122 +201,55 @@ namespace CourseMod.Components.Scenes {
 			_chipSubTextColor = sidebarDeathConstraintSubText.color;
 		}
 
-		private void Start() {
+		protected override void Start() {
 #if DEBUG
 			EnableSidebarMenuOnGameScene = ModDataStorage.PlayerSettings.DebugSettings.ForceEnableTransitionSidebarMenu;
 #endif
 
-			endMenuExitButton.onClick.AddListener(QuitToLastScene);
-			endMenuRetryButton.onClick.AddListener(RetryCourse);
+			endMenuExitButton.onClick.AddListener(RequestQuit);
+			endMenuRetryButton.onClick.AddListener(RequestRetry);
 
-			if (_coursePlayer != null) {
+			if (_coursePlayer != null)
 				SetCourseInfo(_coursePlayer.Course);
-				ShowStartScreen();
-			} else {
+			else
 				ResetCourseInfo();
-			}
+
+			base.Start(); // shows the start screen (OnBegin)
 		}
 
-		private void Update() {
-			if (UpdateHoldEscapeToLeave())
-				return;
-
-			UpdateCountdown();
+		protected override void Update() {
+			base.Update();
 			UpdateContentScreen();
+		}
 
-#if DEBUG
-			if (Application.isPlaying) {
-				var ctrl = RDInput.holdingControl;
+		protected override void HandleInput() {
+			switch (Phase) {
+				case CourseTransitionPhase.End:
+					if (!_displayingEndScreen)
+						return;
 
-				if (ctrl) {
-					if (Input.GetKeyDown(KeyCode.N)) {
-						_coursePlayer.CurrentLevelPlayer.CurrentValue.Complete();
-
-						if (!_coursePlayer.IsOnLastLevel.CurrentValue)
-							_coursePlayer.NextLevel();
+					if (Input.GetKeyDown(KeyCode.Escape)) {
+						RequestQuit();
+						return;
 					}
 
-					if (Input.GetKeyDown(KeyCode.M)) {
-						var maxIndex = _coursePlayer.LevelPlayers.Length - 2;
-						var iterated = false;
-
-						for (var i = _coursePlayer.Index.CurrentValue; i < maxIndex; i++) {
-							_coursePlayer.LevelPlayers[i].Complete();
-							iterated = true;
-						}
-
-						if (iterated)
-							_coursePlayer.NextLevel();
-					}
-				}
-			}
-#endif
-
-			var mainPress =
-#if UNITY_EDITOR
-				Input.GetKeyDown(KeyCode.Return);
-#else
-				RDInput.mainPress;
-#endif
-
-			if (_displayingEndScreen) {
-				if (Input.GetKeyDown(KeyCode.Escape)) {
-					QuitToLastScene();
+					if (_allowRetryKeyPresses && Input.GetKeyDown(KeyCode.R))
+						RequestRetry();
 					return;
-				}
-
-				if (_allowRetryKeyPresses && Input.GetKeyDown(KeyCode.R)) {
-					_allowRetryKeyPresses = false;
-					RetryCourse();
+				case CourseTransitionPhase.Begin:
+					if (MainPress && _displayingStartScreen)
+						ContentDisplayTime = float.Epsilon;
 					return;
-				}
-
-				return;
-			}
-
-			if (mainPress) {
-				if (_allowCountdownSkip) {
-					SkipCountdown();
+				case CourseTransitionPhase.NextLevel:
+					if (MainPress && Transition!.CanSkipCountdown.CurrentValue)
+						RequestSkipCountdown();
 					return;
-				}
-
-				if (_displayingStartScreen) {
-					ContentDisplayTime = float.Epsilon;
-					return;
-				}
 			}
 		}
 
-		// a way out that always works: holding Escape for 3 seconds leaves the course for level select
-		private float _escapeHeldTime;
-
-		private bool UpdateHoldEscapeToLeave() {
-			const float HoldSeconds = 3;
-
-			if (!Input.GetKey(KeyCode.Escape)) {
-				_escapeHeldTime = 0;
-				return false;
-			}
-
-			_escapeHeldTime += Time.unscaledDeltaTime;
-			if (_escapeHeldTime < HoldSeconds)
-				return false;
-
-			_escapeHeldTime = 0;
-			CourseSession.End();
-			SceneManager.LoadScene(GCNS.sceneLevelSelect);
-			return true;
-		}
-
-		private void OnDestroy() {
+		protected override void OnDestroy() {
 			ReleaseTexture();
-
-			foreach (var disposable in _disposables)
-				disposable.Dispose();
-
-			// the scene went away without the player leaving the course (another scene was loaded over it)
-			if (_session != null && _session == CourseSession.Current)
-				CourseSession.End();
+			base.OnDestroy();
 
 			if (Instance == this)
 				Instance = null;
@@ -408,7 +318,6 @@ namespace CourseMod.Components.Scenes {
 				Destroy(child.gameObject);
 			}
 
-			_allowCountdownSkip = false;
 			countdownSkip.color = Color.white.SetAlpha(0);
 		}
 
@@ -518,7 +427,7 @@ namespace CourseMod.Components.Scenes {
 				}
 
 				var endResultItem = Instantiate(levelResultItemPrefab, endMenuLevelItemsContainer);
-				var record = _lastCourseResult?.Records?.ElementAtOrDefault(i);
+				var record = Transition?.Summary.CurrentValue?.Result.Records?.ElementAtOrDefault(i);
 
 				endResultItem.UpdateDisplay(level.LevelMeta.Song, i + 1, record);
 				_endMenuLevelItems.Add(endResultItem);
@@ -617,16 +526,11 @@ namespace CourseMod.Components.Scenes {
 				: 1f.ToAccuracyNotation();
 		}
 
-		private void UpdateCourseEndUI() {
-			if (_coursePlayer == null)
+		private void UpdateCourseEndUI([CanBeNull] CourseEndSummary summary) {
+			if (_coursePlayer == null || summary == null)
 				return;
 
-			if (_lastCourseResult is not { } lastCourseResult)
-				return;
-
-			if (_lastCourseResult.Equals(default(CourseResult)))
-				return;
-
+			var lastCourseResult = summary.Result;
 			var course = _coursePlayer.Course;
 
 			LogTools.Log("Transition - UpdateCourseEndUI()");
@@ -645,13 +549,12 @@ namespace CourseMod.Components.Scenes {
 					item.levelName.text = MysteriousLevelCover;
 			}
 
-			var finalCourseResult = lastCourseResult.ToStoredValue();
+			var finalCourseResult = summary.Record;
 
 			var totalAccuracy = finalCourseResult.TotalAccuracy;
 			var totalMargins = finalCourseResult.TotalHitMargins;
 			var totalFloors = finalCourseResult.TotalFloors;
-			var previousPlayRecord = course.GetPlayRecord();
-			var personalBest = previousPlayRecord == null || (previousPlayRecord is { } r && r.TotalAccuracy < totalAccuracy);
+			var personalBest = summary.IsPersonalBest;
 
 			endMenuTotalAccuracyText.text = totalAccuracy
 				.ToAccuracyNotation()
@@ -713,9 +616,6 @@ namespace CourseMod.Components.Scenes {
 				if (chipSubText)
 					chipSubText.color = red.SetAlpha(chipSubText.color.a);
 			}
-
-			if (personalBest)
-				course.SaveRecord(finalCourseResult);
 		}
 
 		private void UpdateCourseSidebarUI() {
@@ -734,7 +634,7 @@ namespace CourseMod.Components.Scenes {
 			var levels = course.Levels;
 			for (var i = 0; i < levels.Count; i++) {
 				var level = levels[i];
-				var record = _lastCourseResult?.Records.ElementAtOrDefault(i);
+				var record = _coursePlayer.PlayRecords[i];
 				UpdateCourseSidebarLevelItem(i, level, record, levels.Count);
 			}
 		}
@@ -784,59 +684,40 @@ namespace CourseMod.Components.Scenes {
 			}
 		}
 
-		private void BeginCountdown() {
-			if (_coursePlayer == null)
+		private void OnCountdownTick(float timeLeft) {
+			if (_skipFrom != null || Phase != CourseTransitionPhase.NextLevel)
 				return;
 
-			var course = _coursePlayer.Course;
-
-			if (course.Settings.CountdownSeconds is { } countdown) {
-				_countdownValue = countdown;
-				countdownNumber.text = countdown.ToString();
-				_performCountdown = true;
-			} else {
-				_countdownValue = double.PositiveInfinity;
-				countdownNumber.text = "∞";
-			}
-
-			_coursePlayer.NextLevel();
+			countdownNumber.text = float.IsPositiveInfinity(timeLeft)
+				? "∞"
+				: Math.Ceiling(timeLeft).ToString(CultureInfo.InvariantCulture);
 		}
 
-		private void UpdateCountdown() {
-			if (!_performCountdown)
-				return;
-
-			if (_countdownValue > 0 && double.IsFinite(_countdownValue)) {
-				_countdownValue -= Time.unscaledDeltaTime;
-				countdownNumber.text = Math.Floor(_countdownValue).ToString(CultureInfo.InvariantCulture);
-			}
-
-			if (_countdownValue <= 1) {
-				_countdownValue = 0;
-				_performCountdown = false;
-
-				ContentDisplayTime = float.Epsilon;
-			}
-		}
-
-		private void AllowCountdownSkip() {
-			_allowCountdownSkip = true;
-
+		private void ShowCountdownSkipHint() {
 			countdownSkip.color = Color.white.SetAlpha(0);
 			countdownSkip.DOColor(Color.white.SetAlpha(.6f), 0.4f).SetUpdate(true);
 		}
 
-		private void SkipCountdown() {
-			var countdown = Math.Min(_countdownValue, 99);
-			if (countdown < 1.5)
+		public override void RequestSkipCountdown() {
+			// too close to the end to bother running the number down
+			var from = Math.Min(Transition?.Countdown.TimeLeft.Value ?? 0, 99);
+			if (from < .5)
 				return;
 
-			_performCountdown = false;
-			_allowCountdownSkip = false;
+			_skipFrom = from;
+			if (Transition?.SkipCountdown() != true)
+				_skipFrom = null;
+		}
+
+		protected override void OnCountdownEnded(bool skipped) {
+			if (_skipFrom is not { } countdown) {
+				CloseAllAndProceed();
+				return;
+			}
 
 			DOTween.To(
 					() => countdown,
-					x => { countdownNumber.text = Math.Floor(countdown = x).ToString(CultureInfo.InvariantCulture); },
+					x => { countdownNumber.text = Math.Ceiling(countdown = x).ToString(CultureInfo.InvariantCulture); },
 					0,
 					0.3f)
 				.SetUpdate(true)
@@ -877,7 +758,7 @@ namespace CourseMod.Components.Scenes {
 				courseEndUI.gameObject.SetActive(false);
 				courseStartUI.gameObject.SetActive(false);
 
-				HideBackground(customAction ?? ProceedToLevel, fadeImage);
+				HideBackground(customAction ?? Proceed, fadeImage);
 
 				if (!EnableSidebarMenuOnGameScene)
 					return;
@@ -949,67 +830,43 @@ namespace CourseMod.Components.Scenes {
 		// ---
 		//
 
-		private void QuitToLastScene() {
+		public override void RequestQuit() {
 			_leavingScene = true;
-			CloseAllAndProceed(() => {
-				var targetScene = _session?.ReturnSceneName ?? GCNS.sceneLevelSelect;
-
-				SceneTools.LoadSceneAnimated(() => {
-					// end the course session only now, so vanilla logic doesn't kick in under the wipe
-					CourseSession.End();
-					SceneManager.LoadScene(targetScene);
-				}, null);
-			}, true);
+			CloseAllAndProceed(base.RequestQuit, true);
 		}
 
-		private void RetryCourse() {
+		public override void RequestRetry() {
 			// R works again once the next end screen has appeared (it used to only work after a first retry)
 			_allowRetryKeyPresses = false;
 			CloseAllAndProceed(() => {
 				ResetConstraintChips();
-				_coursePlayer.NextLevel();
-				ProceedToLevel();
+				KillAllTweens();
+				base.RequestRetry();
 			});
+		}
+
+		public override void Proceed() {
+			LogTools.Log("Transition - Proceed()");
+			KillAllTweens();
+			_skipFrom = null;
+			base.Proceed();
 		}
 
 		// ---
 
-		public void ProceedToLevel() {
-			if (_coursePlayer == null)
-				return;
+		[Obsolete("The course flow is CourseModApi.CurrentTransition now; this restarts the current level.")]
+		public void ProceedToLevel() => Transition?.RestartLevel();
 
-			var course = _coursePlayer.Course;
+		[Obsolete("The course flow is CourseModApi.CurrentTransition now; this ends the attempt's transition.")]
+		public void ShowEndScreen() => Transition?.EnterEnd();
 
-			LogTools.Log("Transition - ProceedToLevel()");
-			KillAllTweens();
+		[Obsolete("The course flow is CourseModApi.CurrentTransition now; this goes on to the next level.")]
+		public void ShowCountdown() => Transition?.EnterNextLevel();
 
-			var levelIndex = _coursePlayer.Index.Value;
-
-			LogTools.Log($"Proceed to level index {levelIndex}");
-
-			var level = course.Levels[levelIndex];
-
-			if (level.CutsceneFile != null && CourseTools.CutscenesSupported)
-				CourseCutsceneScene.BeginCutscene(level.CutsceneFile, StartLevel);
-			else {
-				if (level.CutsceneFile != null)
-					LogTools.Warning($"Skipping the cutscene of level {levelIndex}: cutscenes aren't supported yet");
-				StartLevel();
-			}
-
-			return;
-
-			void StartLevel() {
-				GameplayPatches.RequestLevelStart();
-
-			}
-		}
-
-
-		public void ShowEndScreen() {
+		protected override void OnEnd(CourseEndSummary summary) {
 			LogTools.Log("Show end screen");
 			ShowBackground(ShowContent);
-			UpdateCourseEndUI();
+			UpdateCourseEndUI(summary);
 
 			return;
 
@@ -1033,17 +890,16 @@ namespace CourseMod.Components.Scenes {
 			}
 		}
 
-		public void ShowCountdown() {
+		protected override void OnNextLevel() {
 			LogTools.Log("Show countdown");
 
+			_skipFrom = null;
 			countdownNumber.text = "···";
 			countdownSkip.color = Color.white.SetAlpha(0);
 
 			KillAllTweens();
 			ShowBackground(ShowContent);
 			UpdateCourseSidebarUI();
-
-			GameplayPatches.RequestLevelPause();
 
 			return;
 
@@ -1063,19 +919,17 @@ namespace CourseMod.Components.Scenes {
 				_contentTween = DOTween.To(() => courseCountdownUI.alpha,
 						x => courseSidebarUI.alpha = courseCountdownUI.alpha = x, 1, .2f)
 					.SetUpdate(true)
-					.OnComplete(BeginCountdown);
+					.OnComplete(() => Transition?.PrepareLevel());
 
 				ContentDisplayTime = float.PositiveInfinity;
 			}
 		}
 
-		private void ShowStartScreen() {
+		protected override void OnBegin() {
 			LogTools.Log("Show start screen");
 
 			KillAllTweens();
 			ShowBackground(ShowContent);
-
-			GameplayPatches.RequestLevelPause();
 
 			return;
 
@@ -1091,7 +945,7 @@ namespace CourseMod.Components.Scenes {
 				_contentTween = courseStartUI.DOFade(1, .2f)
 					.SetUpdate(true)
 					.OnComplete(() => {
-						_coursePlayer.NextLevel();
+						Transition?.PrepareLevel();
 						_displayingStartScreen = true;
 					});
 
@@ -1105,34 +959,8 @@ namespace CourseMod.Components.Scenes {
 		public static void BeginCourse(CoursePlayer coursePlayer) => BeginCourse(coursePlayer, null);
 
 		/// <param name="returnSceneName">The scene to go back to when the player leaves; level select if null.</param>
-		public static void BeginCourse(CoursePlayer coursePlayer, [CanBeNull] string returnSceneName) {
-			var course = coursePlayer.Course;
-
-			Assert.True(course.Levels.Select(l => l.AbsoluteFilePath).All(File.Exists),
-				"One or more levels have missing files");
-			Assert.False(course.Levels.Count == 0, "A course must have at least one level");
-
-			CourseSession.Begin(coursePlayer, returnSceneName);
-
-			LogTools.Log($"course name: {course.Name}");
-			LogTools.Log($"course desc: {course.Description}");
-			LogTools.Log($"course creator: {course.Creator}");
-			LogTools.Log($"course levels: {course.Levels.Count}");
-
-			SceneManager.LoadScene(SCENE_NAME, LoadSceneMode.Single);
-			SceneManager.LoadScene(GCNS.sceneGame, LoadSceneMode.Additive);
-
-			LogTools.Log("Loaded all scenes");
-
-#if DEBUG
-			var courseChecksum = ChecksumTools.ComputeCourseChecksum(course).Hash;
-			var levelsChecksum = string.Join(" ", course.Levels.Select(l => l.LevelMeta.Checksum));
-			var gameplayChecksum = string.Join(" ", course.Levels.Select(l => l.LevelMeta.GameplayChecksum));
-
-			LogTools.Log(
-				$"CHECKSUM INFO\nCourse Checksum: {courseChecksum}\nLevels: {levelsChecksum}\nGameplay: {gameplayChecksum}");
-#endif
-		}
+		public static void BeginCourse(CoursePlayer coursePlayer, [CanBeNull] string returnSceneName) =>
+			CourseLauncher.Begin(coursePlayer, returnSceneName);
 
 		private static void KillAllTweens() {
 			try {

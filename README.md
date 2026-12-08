@@ -20,8 +20,14 @@ Use [`CourseModApi`](Assets/Scripts/CourseModApi.cs): it reads and starts course
 raises `SessionStarted` / `LevelFinished` / `CourseEnded` / `SessionEnded`, and follows semantic versioning.
 CourseMod's other public types may change between minor versions.
 
+To present a course with your own scene (start screen, countdown, results), derive a component from
+[`CourseTransitionSceneBase`](Assets/Scripts/Components/Scenes/CourseTransitionSceneBase.cs), put it in a scene your
+mod loads, and start the course with `CourseModApi.BeginCourse(course, new CourseStartOptions { TransitionSceneName =
+"YourScene" })`. CourseMod keeps running the course (levels, countdown, personal bests) through
+`CourseModApi.CurrentTransition`; your scene only shows it. Since 0.3.0.
+
 Your mod binds to whatever CourseMod the player has installed, so require a minimum version in your `Info.json`
-(`"Requirements": ["CourseMod-0.2.0"]`) and check `CourseModApi.Version` at runtime before using newer members.
+(`"Requirements": ["CourseMod-0.3.0"]` for custom transition scenes, `0.2.0` otherwise) and check `CourseModApi.Version` at runtime before using newer members.
 
 ## Overview
 - Uses Unity 6000.3.25f1 (must be in sync with the game)

@@ -34,6 +34,13 @@ namespace CourseMod {
 		public static bool IsCourseRunning => CurrentSession != null;
 
 		/// <summary>
+		/// The running course's flow between its levels (phase, countdown, result, retry/quit), or null when no course
+		/// is running. A custom transition scene presents it; see <see cref="CourseTransitionSceneBase"/>. Since 0.3.0.
+		/// </summary>
+		[CanBeNull]
+		public static CourseTransition CurrentTransition => CourseSession.Current?.Transition;
+
+		/// <summary>
 		/// Raised when a course starts, before its first level loads.
 		/// </summary>
 		public static event Action<CoursePlayer> SessionStarted;
@@ -64,7 +71,16 @@ namespace CourseMod {
 		/// </summary>
 		/// <param name="returnSceneName">The scene to go back to when the player leaves; level select if null.</param>
 		public static void BeginCourse(Course course, [CanBeNull] string returnSceneName = null) {
-			CourseTransitionScene.BeginCourse(new CoursePlayer(course), returnSceneName);
+			CourseLauncher.Begin(new CoursePlayer(course), returnSceneName);
+		}
+
+		/// <summary>
+		/// Starts playing <paramref name="course"/> with <paramref name="options"/>, e.g. through the dependent mod's own
+		/// transition scene (<see cref="CourseStartOptions.TransitionSceneName"/>). Since 0.3.0.
+		/// </summary>
+		/// <exception cref="ArgumentException">The transition scene can't be loaded; no course was started.</exception>
+		public static void BeginCourse(Course course, [CanBeNull] CourseStartOptions options) {
+			CourseLauncher.Begin(new CoursePlayer(course), options?.ReturnSceneName, options?.TransitionSceneName);
 		}
 
 		/// <summary>
@@ -73,7 +89,8 @@ namespace CourseMod {
 		public static string ComputeCourseChecksum(Course course) => ChecksumTools.ComputeCourseChecksum(course).Hash;
 
 		/// <summary>
-		/// The title of the course end screen. Null when the end screen isn't loaded; setting it then does nothing.
+		/// The title of CourseMod's course end screen. Null when that scene isn't loaded (also while a course runs
+		/// through a custom transition scene); setting it then does nothing.
 		/// </summary>
 		[CanBeNull]
 		public static string EndScreenTitle {

@@ -112,7 +112,7 @@ namespace CourseMod.Components.Scenes {
 			playButton.button.onClick.AddListener(() => {
 				if (!ChosenItem) return;
 
-				CourseTransitionScene.BeginCourse(new CoursePlayer(ChosenItem.Course), SCENE_NAME);
+				CourseLauncher.Begin(new CoursePlayer(ChosenItem.Course), SCENE_NAME);
 			});
 
 			fullCreditsToggleSpoilers.button.onClick.AddListener(FullCreditsPopupSpoilersToggle);

@@ -14,9 +14,6 @@ namespace CourseMod.Patches {
 	// CourseSession, never in static fields here.
 	[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 	public static partial class GameplayPatches {
-		[CanBeNull]
-		private static CourseTransitionScene Instance => CourseTransitionScene.Instance ? CourseTransitionScene.Instance : null;
-
 		[CanBeNull] private static CourseSession Session => CourseSession.Current;
 
 		/// <summary>
