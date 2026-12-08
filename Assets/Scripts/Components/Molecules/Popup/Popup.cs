@@ -56,13 +56,16 @@ namespace CourseMod.Components.Molecules.Popup {
 		}
 
 		private void InvokeAction(PopupActionType type) {
-			OnAction.Invoke(type);
+			try {
+				OnAction.Invoke(type);
+				OnceAction.Invoke(type);
+			} finally {
+				// a failing handler mustn't leave the popup open with its once-listeners still attached
+				OnceAction.RemoveAllListeners();
 
-			OnceAction.Invoke(type);
-			OnceAction.RemoveAllListeners();
-
-			if (type != PopupActionType.None)
-				CloseBackdropManually();
+				if (type != PopupActionType.None)
+					CloseBackdropManually();
+			}
 		}
 
 		public void Open() {

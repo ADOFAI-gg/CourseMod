@@ -168,8 +168,16 @@ namespace CourseMod.Components.Molecules.EditorLevelItem {
 			levelData = level;
 
 			_levelFileWatcher?.Dispose();
+			_levelFileWatcher = null;
 
-			_levelFileWatcher = new FileSystemWatcher(Path.GetDirectoryName(level.AbsoluteFilePath)!);
+			// a level whose folder is gone is a missing level (the editor reports it); there's nothing to watch
+			var directory = Path.GetDirectoryName(level.AbsoluteFilePath);
+			if (!Directory.Exists(directory)) {
+				LevelFileExists = false;
+				return;
+			}
+
+			_levelFileWatcher = new FileSystemWatcher(directory);
 			_levelFileWatcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
 											 NotifyFilters.LastWrite | NotifyFilters.CreationTime;
 			_levelFileWatcher.Filter = Path.GetFileName(level.AbsoluteFilePath);

@@ -379,6 +379,7 @@ namespace CourseMod.Components.Scenes {
 							return;
 
 						case Popup.PopupActionType.Discard:
+							levelList.Clear(); // the saved levels replace the edited ones, as on every other reload
 							ApplyCourseToUI();
 							SetDirty(false); // also prevents recursive loop
 							callback();
