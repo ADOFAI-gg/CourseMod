@@ -16,7 +16,8 @@
         "nunit.framework.dll",
         "Assembly-CSharp.dll",
         "RDTools.dll",
-        "Newtonsoft.Json.dll"
+        "Newtonsoft.Json.dll",
+        "R3.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

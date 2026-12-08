@@ -51,13 +51,29 @@ namespace CourseMod.Patches {
 				var session = Session;
 				if (session == null) return;
 
+				var currentFloor = __instance.controller.currFloor.seqID;
+				var playerFloors = scrLevelMaker.instance ? scrLevelMaker.instance.PlayerHitFloors : null;
+
 				var payload = new LevelProgressFromPatch {
-					CurrentFloor = __instance.controller.currFloor.seqID,
+					CurrentFloor = currentFloor,
 					CurrentHitMargin = hit,
 					HitMarginsCount = scrMistakesManager.marginTrackers[0].hitMarginsCount,
+					PlayerHitFloorCount = playerFloors?.Count,
+					// AddHit runs before the planet moves on: the floor a hit judges still lies ahead of currFloor
+					PlayerFloorsLeft = playerFloors == null
+						? null
+						: Math.Max(0, CountFloorsAfter(playerFloors, currentFloor) - (hit.MovesThePlanetOn(GCS.useNoFail) ? 1 : 0)),
 				};
 
 				session.Player.CurrentLevelPlayer.CurrentValue?.Stats.ScoreUpdated.OnNext(payload);
+			}
+
+			private static int CountFloorsAfter(IReadOnlyList<scrFloor> floors, int seqID) {
+				var count = 0;
+				for (var i = 0; i < floors.Count; i++)
+					if (floors[i].seqID > seqID)
+						count++;
+				return count;
 			}
 		}
 

@@ -65,7 +65,13 @@ namespace CourseMod.Components.Atoms.HitMarginDisplay {
 			early.text = hitMargins.VeryEarly.ToString();
 			ePerfect.text = hitMargins.EarlyPerfect.ToString();
 
-			UpdatePerfectsDisplay(hitMargins.PerfectMinus, hitMargins.XPerfect, hitMargins.PerfectPlus);
+			if (hitMargins.LegacyPerfect > 0) {
+				// The old record's perfects were never split; show an even split, marked as an estimate.
+				var (legacyMinus, legacyX, legacyPlus) = SplitLegacyPerfects(hitMargins.LegacyPerfect);
+				UpdatePerfectsDisplay(hitMargins.PerfectMinus + legacyMinus, hitMargins.XPerfect + legacyX,
+					hitMargins.PerfectPlus + legacyPlus, estimated: true);
+			} else
+				UpdatePerfectsDisplay(hitMargins.PerfectMinus, hitMargins.XPerfect, hitMargins.PerfectPlus);
 
 			lPerfect.text = hitMargins.LatePerfect.ToString();
 			late.text = hitMargins.VeryLate.ToString();
@@ -80,20 +86,36 @@ namespace CourseMod.Components.Atoms.HitMarginDisplay {
 				fail.gameObject.SetActive(showFails);
 		}
 
-		private void UpdatePerfectsDisplay(int perfectMinusCount, int xPerfectCount, int perfectPlusCount) {
+		/// <summary>
+		/// Splits <paramref name="count"/> into thirds. The remainder goes to XPerfect when it's 1 and to Perfect- and
+		/// Perfect+ when it's 2, so the split stays symmetric.
+		/// </summary>
+		private static (int minus, int x, int plus) SplitLegacyPerfects(int count) {
+			var third = count / 3;
+			return (count % 3) switch {
+				1 => (third, third + 1, third),
+				2 => (third + 1, third, third + 1),
+				_ => (third, third, third),
+			};
+		}
+
+		private void UpdatePerfectsDisplay(int perfectMinusCount, int xPerfectCount, int perfectPlusCount, bool estimated = false) {
 			var perfectsPreset = Persistence.hitMarginPerfectText;
 			var showXPerfect = perfectsPreset.IsShowXPerfect();
 			var showSignedPerfects = perfectsPreset.IsShowSignedPerfects();
 
+			// Only the split cells are estimates; the combined count is exact.
+			var splitSuffix = estimated ? "?" : "";
+
 			var perfectsCount = 0;
 			if (showSignedPerfects) {
-				perfectMinus.text = perfectMinusCount.ToString();
-				perfectPlus.text = perfectPlusCount.ToString();
+				perfectMinus.text = perfectMinusCount + splitSuffix;
+				perfectPlus.text = perfectPlusCount + splitSuffix;
 			} else
 				perfectsCount = perfectMinusCount + perfectPlusCount;
 
 			if (showXPerfect) {
-				xPerfect.text = xPerfectCount.ToString();
+				xPerfect.text = xPerfectCount + splitSuffix;
 			} else if (!showSignedPerfects) perfectsCount += xPerfectCount;
 
 			perfects.text = perfectsCount.ToString();

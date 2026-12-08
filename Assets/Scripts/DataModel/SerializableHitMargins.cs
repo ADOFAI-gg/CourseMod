@@ -20,6 +20,19 @@ namespace CourseMod.DataModel {
 
 		public int TotalPerfects;
 
+		/// <summary>
+		/// Perfects from records made before the game split them into Perfect-, XPerfect and Perfect+ (ADOFAI 3.4.1).
+		/// The split is unknown, so these are never counted in <see cref="PerfectMinus"/>, <see cref="XPerfect"/> or
+		/// <see cref="PerfectPlus"/>, only in <see cref="TotalPerfects"/>.
+		/// </summary>
+		public int LegacyPerfect;
+
+		// Version 1 records from before ADOFAI 3.4.1 stored the unsplit count as "perfect". Write-only, so it's never saved.
+		[JsonProperty("perfect")]
+		private int PerfectBeforeSplit {
+			set => LegacyPerfect = value;
+		}
+
 		public int Miss;
 		public int Overload;
 
@@ -37,6 +50,45 @@ namespace CourseMod.DataModel {
 			NonPerfectsDontExist() &&
 			totalFloors == TotalCount &&
 			TotalCount != 0;
+
+		/// <summary>
+		/// Counts the player floors these judgments moved past, i.e. every judgment of a floor the player had to hit.
+		/// Misses (<see cref="TooEarly"/>, <see cref="TooLate"/>) and deaths stay on the floor, and Auto and Midspin
+		/// floors aren't player floors.
+		/// </summary>
+		public int CountJudgedPlayerFloors() =>
+			PerfectMinus + XPerfect + PerfectPlus + LegacyPerfect +
+			EarlyPerfect + LatePerfect + VeryEarly + VeryLate + FailedFloor;
+
+		/// <summary>
+		/// X-accuracy as the game computes it: Auto and Midspin don't count. <paramref name="unhitPlayerFloors"/> are
+		/// counted as zero-weight judgments, which gives the accuracy of a run that ended early.
+		/// </summary>
+		public float EvaluateXAccuracy(int unhitPlayerFloors = 0) {
+			var weightSum = 0d;
+			var divisor = Math.Max(0, unhitPlayerFloors);
+
+			Add(HitMargin.TooEarly, TooEarly);
+			Add(HitMargin.VeryEarly, VeryEarly);
+			Add(HitMargin.EarlyPerfect, EarlyPerfect);
+			Add(HitMargin.PerfectMinus, PerfectMinus);
+			Add(HitMargin.XPerfect, XPerfect + LegacyPerfect); // every perfect weighs the same
+			Add(HitMargin.PerfectPlus, PerfectPlus);
+			Add(HitMargin.LatePerfect, LatePerfect);
+			Add(HitMargin.VeryLate, VeryLate);
+			Add(HitMargin.TooLate, TooLate);
+			Add(HitMargin.FailMiss, Miss);
+			Add(HitMargin.FailOverload, Overload);
+			Add(HitMargin.FailedFloor, FailedFloor);
+
+			return HitMarginTools.DivideXAccuracy(weightSum, divisor);
+
+			void Add(HitMargin hitMargin, int count) {
+				if (hitMargin.ToXAccWeight() is not { } weight) return;
+				weightSum += count * weight;
+				divisor += count;
+			}
+		}
 
 		[JsonIgnore] public static SerializableHitMargins Default => FromHitMarginsCount(Array.Empty<int>());
 
@@ -78,6 +130,7 @@ namespace CourseMod.DataModel {
 			result.PerfectPlus += a.PerfectPlus + b.PerfectPlus;
 			result.XPerfect += a.XPerfect + b.XPerfect;
 			result.PerfectMinus += a.PerfectMinus + b.PerfectMinus;
+			result.LegacyPerfect += a.LegacyPerfect + b.LegacyPerfect;
 			result.EarlyPerfect += a.EarlyPerfect + b.EarlyPerfect;
 			result.VeryEarly += a.VeryEarly + b.VeryEarly;
 			result.TooEarly += a.TooEarly + b.TooEarly;

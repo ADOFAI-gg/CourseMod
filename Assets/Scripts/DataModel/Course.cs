@@ -66,7 +66,46 @@ namespace CourseMod.DataModel {
 			if (!File.Exists(recordPath) && !TryMigrateLegacyRecord(recordPath))
 				return null;
 
-			return ReadRecord(recordPath);
+			var result = ReadRecord(recordPath);
+			if (result is not { Version: 1 } v1)
+				return result;
+
+			// A failed level needs its loaded level to convert exactly, so such a record stays version 1 on disk until
+			// then (see CompleteRecordMigration) and is converted approximately here.
+			var migrated = PlayRecordMigration.FromV1(v1, null);
+			if (!PlayRecordMigration.HasFailedLevel(v1)) {
+				SaveRecord(migrated);
+				LogTools.Log($"Migrated the record of course [{Name}] to version {migrated.Version}");
+			}
+
+			return migrated;
+		}
+
+		/// <summary>
+		/// Finishes migrating a version 1 record whose failed level is <paramref name="levelIndex"/>, now that the
+		/// level is loaded and its player floors are known.
+		/// </summary>
+		internal void CompleteRecordMigration(int levelIndex, int playerHitFloorCount) {
+			var recordPath = GetPlayRecordPath();
+			if (!File.Exists(recordPath))
+				return;
+
+			try {
+				if (ReadRecord(recordPath) is not { Version: 1 } v1 ||
+					!v1.Records.Any(r => r.Failed && r.LevelNumber == levelIndex))
+					return;
+
+				var migrated = PlayRecordMigration.FromV1(v1, playerHitFloorCount);
+				SaveRecord(migrated);
+
+				if (CourseCollection.CourseRecords.ContainsKey(Id))
+					CourseCollection.CourseRecords[Id] = migrated;
+
+				LogTools.Log($"Migrated the record of course [{Name}] to version {migrated.Version} on loading level {levelIndex}");
+			} catch (Exception e) {
+				LogTools.Error($"Error migrating the record of course [{Name}]");
+				LogTools.Exception(e);
+			}
 		}
 
 		[CanBeNull]

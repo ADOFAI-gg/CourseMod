@@ -31,7 +31,22 @@ namespace CourseMod.Player {
 		public void Initialize() {
 			GameplayPatches.SetupGameSceneParameters.LoadLevel(
 				this,
-				() => CanStartPlaying.Value = true);
+				() => {
+					OnLevelLoaded();
+					CanStartPlaying.Value = true;
+				});
+		}
+
+		private void OnLevelLoaded() {
+			var levelMaker = scrLevelMaker.instance;
+			if (!levelMaker) {
+				LogTools.Warning("No level maker after loading the level; X-accuracy counts every tile as a player floor");
+				return;
+			}
+
+			var playerHitFloors = levelMaker.PlayerHitFloors.Count;
+			Stats.PlayerHitFloorCount.Value = playerHitFloors;
+			_coursePlayer.Course.CompleteRecordMigration(Index, playerHitFloors);
 		}
 
 		public void Fail(bool performDeath, [CanBeNull] string deathReason = null) {
@@ -50,7 +65,8 @@ namespace CourseMod.Player {
 				GameplayChecksum = Level.LevelMeta?.GameplayChecksum ?? Level.GameplayChecksum,
 				HitMargins = SerializableHitMargins.FromHitMarginsCount(Stats.HitMarginsCount.CurrentValue),
 				LevelNumber = Index,
-				XAccuracy = Stats.AbsoluteXAccuracy.CurrentValue,
+				// a cleared level has no floors left to count as unhit, whatever the last hit's timing
+				XAccuracy = failed ? Stats.AbsoluteXAccuracy.CurrentValue : Stats.HitMarginsCount.CurrentValue.EvaluateXAccuracy(),
 				TotalFloors = _tiles,
 				Failed = failed
 			};
