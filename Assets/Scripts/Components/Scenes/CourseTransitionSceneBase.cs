@@ -142,8 +142,27 @@ namespace CourseMod.Components.Scenes {
 		public virtual void RequestQuit() => Transition?.Quit();
 
 		/// <summary>
+		/// Whether the end screen's retry key works right now. Override it to block the key, e.g. while your end
+		/// screen is busy; disable your own retry button by the same rule.
+		/// </summary>
+		protected virtual bool CanRetry => true;
+
+		/// <summary>
+		/// The end screen's retry key. Override it to use another key; show the same key in your UI.
+		/// </summary>
+		protected virtual KeyCode RetryKey => KeyCode.R;
+
+		/// <summary>
+		/// Whether the end screen's quit key (Escape) works right now. Override it to block the key, e.g. while your
+		/// end screen is busy; disable your own quit button by the same rule. Holding Escape for 3 seconds still
+		/// leaves the course.
+		/// </summary>
+		protected virtual bool CanQuit => true;
+
+		/// <summary>
 		/// Keyboard input for the current phase; runs every frame unless the phase changed in it. The default: the
-		/// main key starts the course or skips the countdown; on the end screen R retries and Escape quits.
+		/// main key starts the course or skips the countdown; on the end screen <see cref="RetryKey"/> (R) retries and Escape quits, as far as
+		/// <see cref="CanRetry"/> and <see cref="CanQuit"/> allow.
 		/// </summary>
 		protected virtual void HandleInput() {
 			switch (Phase) {
@@ -154,8 +173,9 @@ namespace CourseMod.Components.Scenes {
 					if (MainPress && Transition!.CanSkipCountdown.CurrentValue) RequestSkipCountdown();
 					break;
 				case CourseTransitionPhase.End:
-					if (Input.GetKeyDown(KeyCode.Escape)) RequestQuit();
-					else if (Input.GetKeyDown(KeyCode.R)) RequestRetry();
+					if (Input.GetKeyDown(KeyCode.Escape)) {
+						if (CanQuit) RequestQuit();
+					} else if (Input.GetKeyDown(RetryKey) && CanRetry) RequestRetry();
 					break;
 			}
 		}

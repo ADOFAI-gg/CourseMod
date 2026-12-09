@@ -222,19 +222,14 @@ namespace CourseMod.Components.Scenes {
 			UpdateContentScreen();
 		}
 
+		protected override bool CanRetry => _displayingEndScreen && _allowRetryKeyPresses;
+
+		protected override bool CanQuit => _displayingEndScreen;
+
 		protected override void HandleInput() {
 			switch (Phase) {
 				case CourseTransitionPhase.End:
-					if (!_displayingEndScreen)
-						return;
-
-					if (Input.GetKeyDown(KeyCode.Escape)) {
-						RequestQuit();
-						return;
-					}
-
-					if (_allowRetryKeyPresses && Input.GetKeyDown(KeyCode.R))
-						RequestRetry();
+					base.HandleInput();
 					return;
 				case CourseTransitionPhase.Begin:
 					if (MainPress && _displayingStartScreen)
