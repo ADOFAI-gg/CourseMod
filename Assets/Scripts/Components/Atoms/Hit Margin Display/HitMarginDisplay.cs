@@ -104,7 +104,8 @@ namespace CourseMod.Components.Atoms.HitMarginDisplay {
 			var showXPerfect = perfectsPreset.IsShowXPerfect();
 			var showSignedPerfects = perfectsPreset.IsShowSignedPerfects();
 
-			// Only the split cells are estimates; the combined count is exact.
+			// The split cells are estimates. `perfects` holds the perfects the game's option doesn't split out: it's
+			// exact when it holds all of them, and an estimate when it holds part of the split.
 			var splitSuffix = estimated ? "?" : "";
 
 			var perfectsCount = 0;
@@ -112,16 +113,18 @@ namespace CourseMod.Components.Atoms.HitMarginDisplay {
 				perfectMinus.text = perfectMinusCount + splitSuffix;
 				perfectPlus.text = perfectPlusCount + splitSuffix;
 			} else
-				perfectsCount = perfectMinusCount + perfectPlusCount;
+				perfectsCount += perfectMinusCount + perfectPlusCount;
 
-			if (showXPerfect) {
+			if (showXPerfect)
 				xPerfect.text = xPerfectCount + splitSuffix;
-			} else if (!showSignedPerfects) perfectsCount += xPerfectCount;
+			else
+				perfectsCount += xPerfectCount;
 
-			perfects.text = perfectsCount.ToString();
+			var perfectsHoldsPart = showSignedPerfects != showXPerfect;
+			perfects.text = perfectsCount + (perfectsHoldsPart ? splitSuffix : "");
 
 			xPerfect.gameObject.SetActive(showXPerfect);
-			perfects.gameObject.SetActive(!showXPerfect);
+			perfects.gameObject.SetActive(!(showXPerfect && showSignedPerfects));
 
 			perfectMinus.gameObject.SetActive(showSignedPerfects);
 			perfectPlus.gameObject.SetActive(showSignedPerfects);
