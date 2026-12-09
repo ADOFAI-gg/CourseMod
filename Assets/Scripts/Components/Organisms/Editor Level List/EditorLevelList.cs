@@ -166,7 +166,18 @@ namespace CourseMod.Components.Organisms.EditorLevelList {
 			SelectLevels(duplicates);
 		}
 
-		public List<CourseLevel> ToLevels() => _items.Select(level => level.levelData).ToList();
+		public List<CourseLevel> ToLevels() {
+			List<CourseLevel> result = new();
+
+			foreach (var item in _items) {
+				var data = item.levelData;
+				data.RefreshLevelMeta();
+
+				result.Add(data);
+			}
+
+			return result;
+		}
 
 		public void OnItemCountChanged() {
 			var count = _items.Count;
