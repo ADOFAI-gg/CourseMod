@@ -108,3 +108,6 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+# Personal agent docs (Claude Code reads them; contributor rules are in CONTRIBUTING.md)
+/CLAUDE.md
+/.claude/

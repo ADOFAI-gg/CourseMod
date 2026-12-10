@@ -1,14 +1,24 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+# Two trailing spaces are a markdown line break.
+trim_trailing_whitespace = false
+
 [*.{cs,c,c++,c++m,cc,ccm,cginc,compute,cp,cpp,cppm,hlsl,hlsli,hlslinc,shader,shaderFoundry,json}]
 indent_style = tab
 indent_size = tab
 tab_width = 4
 
-[*]
+[*.cs]
 
 # Microsoft .NET properties
-csharp_new_line_before_members_in_object_initializers = false
-csharp_preferred_modifier_order = public, private, protected, internal, file, new, static, abstract, virtual, sealed, readonly, override, extern, unsafe, volatile, async, required:suggestion
-csharp_style_prefer_utf8_string_literals = true:suggestion
+csharp_preferred_modifier_order = public, private, protected, internal, file, static, extern, new, virtual, abstract, sealed, override, readonly, unsafe, required, volatile, async:suggestion
 csharp_style_var_elsewhere = true:suggestion
 csharp_style_var_for_built_in_types = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
@@ -53,8 +63,16 @@ resharper_csharp_indent_style = tab
 resharper_formatter_off_tag = @formatter:off
 resharper_formatter_on_tag = @formatter:on
 resharper_formatter_tags_enabled = true
-resharper_indent_preprocessor_directives = normal
+resharper_indent_preprocessor_directives = no_indent
 resharper_use_indent_from_vs = false
+# Long lines are left as written; the formatter doesn't wrap them.
+resharper_csharp_wrap_lines = false
+# Attributes stay where they are: on the member's line or on their own line.
+resharper_csharp_keep_existing_attribute_arrangement = true
+# Match `dotnet format` (Roslyn), which can't be configured for these:
+# continuation lines are aligned with tabs first, and LINQ clauses align under `from`.
+resharper_csharp_alignment_tab_fill_style = optimal_fill
+resharper_csharp_align_linq_query = true
 
 # ReSharper inspection severities
 resharper_arrange_redundant_parentheses_highlighting = hint
@@ -64,28 +82,12 @@ resharper_arrange_type_modifiers_highlighting = hint
 resharper_assignment_in_conditional_expression_highlighting = none
 resharper_built_in_type_reference_style_for_member_access_highlighting = hint
 resharper_built_in_type_reference_style_highlighting = hint
-resharper_mvc_action_not_resolved_highlighting = warning
-resharper_mvc_area_not_resolved_highlighting = warning
-resharper_mvc_controller_not_resolved_highlighting = warning
-resharper_mvc_masterpage_not_resolved_highlighting = warning
-resharper_mvc_partial_view_not_resolved_highlighting = warning
-resharper_mvc_template_not_resolved_highlighting = warning
-resharper_mvc_view_component_not_resolved_highlighting = warning
-resharper_mvc_view_component_view_not_resolved_highlighting = warning
-resharper_mvc_view_not_resolved_highlighting = warning
-resharper_razor_assembly_not_resolved_highlighting = warning
 resharper_redundant_base_qualifier_highlighting = warning
 resharper_suggest_var_or_type_built_in_types_highlighting = hint
 resharper_suggest_var_or_type_elsewhere_highlighting = hint
 resharper_suggest_var_or_type_simple_types_highlighting = hint
-resharper_web_config_module_not_resolved_highlighting = warning
-resharper_web_config_type_not_resolved_highlighting = warning
-resharper_web_config_wrong_module_highlighting = warning
-
-# var preferences
-csharp_style_var_elsewhere = true
-csharp_style_var_for_built_in_types = true
-csharp_style_var_when_type_is_apparent = true
+# Methods may use either a block or `=>` body; neither is enforced.
+resharper_arrange_method_or_operator_body_highlighting = none
 
 # Expression-bodied members
 csharp_style_expression_bodied_accessors = true
@@ -93,7 +95,6 @@ csharp_style_expression_bodied_constructors = false
 csharp_style_expression_bodied_indexers = true
 csharp_style_expression_bodied_lambdas = true
 csharp_style_expression_bodied_local_functions = false
-csharp_style_expression_bodied_methods = false
 csharp_style_expression_bodied_operators = false
 csharp_style_expression_bodied_properties = true
 
@@ -110,17 +111,15 @@ csharp_style_conditional_delegate_call = true
 
 # Modifier preferences
 csharp_prefer_static_local_function = true
-csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async
 csharp_style_prefer_readonly_struct = true
 csharp_style_prefer_readonly_struct_member = true
 
 # Code-block preferences
-csharp_prefer_braces = true
+# Single-statement bodies may go without braces: `if (x) return;`
+csharp_prefer_braces = false
 csharp_prefer_simple_using_statement = true
 csharp_style_namespace_declarations = block_scoped
 csharp_style_prefer_method_group_conversion = true
-csharp_style_prefer_primary_constructors = true
-csharp_style_prefer_top_level_statements = true
 
 # Expression-level preferences
 csharp_prefer_simple_default_expression = true
@@ -132,7 +131,6 @@ csharp_style_prefer_local_over_anonymous_function = true
 csharp_style_prefer_null_check_over_type_check = true
 csharp_style_prefer_range_operator = true
 csharp_style_prefer_tuple_swap = true
-csharp_style_prefer_utf8_string_literals = true
 csharp_style_throw_expression = true
 csharp_style_unused_value_assignment_preference = discard_variable
 csharp_style_unused_value_expression_statement_preference = discard_variable
@@ -154,7 +152,7 @@ csharp_new_line_before_catch = false
 csharp_new_line_before_else = false
 csharp_new_line_before_finally = false
 csharp_new_line_before_members_in_anonymous_types = true
-csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_object_initializers = false
 csharp_new_line_before_open_brace = none
 csharp_new_line_between_query_expression_clauses = true
 
@@ -163,7 +161,7 @@ csharp_indent_block_contents = true
 csharp_indent_braces = false
 csharp_indent_case_contents = true
 csharp_indent_case_contents_when_block = true
-csharp_indent_labels = one_less_than_current
+csharp_indent_labels = no_change
 csharp_indent_switch_labels = true
 
 # Space preferences
@@ -194,10 +192,8 @@ csharp_space_between_square_brackets = false
 csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = true
 
-[*/Patches/**/*.cs]
-dotnet_diagnostic.IDE0051.severity = none
-resharper_unused_type_global_highlighting = none
-resharper_unused_type_local_highlighting = none
-resharper_unused_member_local_highlighting = none
-resharper_inconsistent_naming_highlighting = none
-resharper_redundant_assignment_highlighting = none
+# Harmony patches: see Assets/Scripts/Patches/.editorconfig.
+
+# Third-party code keeps its upstream style: no cleanup, no inspections.
+[{Assets/Plugins/**,Assets/Scripts/Plugins/**}]
+generated_code = true

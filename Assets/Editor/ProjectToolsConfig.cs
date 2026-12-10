@@ -73,7 +73,7 @@ namespace CourseMod.Editor {
 						foreach (var file in Directory.GetFiles(task.Result, "*", SearchOption.AllDirectories)) {
 							var entryName = Path.Combine(ModInfo.Info.Id, Path.GetRelativePath(task.Result, file))
 								.Replace('\\', '/');
-							
+
 							archive.CreateEntryFromFile(file, entryName);
 						}
 					}
@@ -114,7 +114,41 @@ namespace CourseMod.Editor {
 		}
 
 		public void RunGameProcess() {
-			Process.Start(runApplicationThroughSteam ? "steam://rungameid/977950" : adofaiPath);
+			if (runApplicationThroughSteam) {
+				Process.Start("steam://rungameid/977950");
+				return;
+			}
+
+#if UNITY_EDITOR_LINUX
+			// mods are loaded through BepInEx (doorstop), which only hooks in when launched by this script
+			var gameDirectory = Path.GetDirectoryName(adofaiPath)!;
+			var bepInExScript = Path.Combine(gameDirectory, "run_bepinex.sh");
+			if (File.Exists(bepInExScript)) {
+				// on NixOS the dynamically-linked game needs an FHS env; prefer steam-run when available
+				var steamRun = FindOnPath("steam-run");
+				var startInfo = steamRun != null
+					? new ProcessStartInfo(steamRun, $"/bin/sh \"{bepInExScript}\" \"{adofaiPath}\"")
+					: new ProcessStartInfo("/bin/sh", $"\"{bepInExScript}\" \"{adofaiPath}\"");
+				startInfo.WorkingDirectory = gameDirectory;
+				startInfo.UseShellExecute = false;
+				Process.Start(startInfo);
+				return;
+			}
+#endif
+
+			Process.Start(adofaiPath);
+		}
+
+		private static string FindOnPath(string exe) {
+			var path = Environment.GetEnvironmentVariable("PATH");
+			if (string.IsNullOrEmpty(path)) return null;
+			foreach (var dir in path.Split(Path.PathSeparator)) {
+				if (string.IsNullOrEmpty(dir)) continue;
+				var full = Path.Combine(dir, exe);
+				if (File.Exists(full)) return full;
+			}
+
+			return null;
 		}
 	}
 }

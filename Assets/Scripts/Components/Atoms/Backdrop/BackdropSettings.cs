@@ -1,4 +1,4 @@
-﻿//Resharper disable CheckNamespace
+//Resharper disable CheckNamespace
 
 namespace CourseMod.Components.Atoms.Backdrop {
 	public struct BackdropSettings {

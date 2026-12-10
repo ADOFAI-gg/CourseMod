@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Linq;
 using CourseMod.Components.Atoms.Backdrop;
 using CourseMod.Components.Molecules.ContextMenu;

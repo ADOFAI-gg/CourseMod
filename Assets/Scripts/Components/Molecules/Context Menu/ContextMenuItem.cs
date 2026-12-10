@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using CourseMod.Components.Atoms;
 using CourseMod.Components.Atoms.Button;

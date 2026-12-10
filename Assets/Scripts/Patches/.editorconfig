@@ -1,0 +1,7 @@
+# Harmony patches. Adds to the root .editorconfig (no `root = true` here).
+
+[*.cs]
+# Rider learns from Assets/Plugins/Harmony/0Harmony.ExternalAnnotations.xml that [HarmonyPatch] classes are
+# used; Roslyn's IDE0051 doesn't read those annotations, so it stays off here.
+dotnet_diagnostic.IDE0051.severity = none
+resharper_redundant_assignment_highlighting = none

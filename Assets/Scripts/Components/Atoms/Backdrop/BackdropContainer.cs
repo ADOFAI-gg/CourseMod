@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using CourseMod.Components.Scenes;
 using CourseMod.Utils;
 using UnityEngine;

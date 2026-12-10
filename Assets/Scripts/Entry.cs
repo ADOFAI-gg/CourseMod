@@ -31,11 +31,13 @@ namespace CourseMod {
 		public static void Load(UnityModManager.ModEntry modEntry) {
 			ModEntry = modEntry;
 			modEntry.OnToggle = OnToggle;
-#if DEBUG
 			modEntry.OnGUI = OnSettingsGUI;
+#if DEBUG
 			modEntry.OnSaveGUI = OnSaveSettings;
 			_debugSettings = ModDataStorage.PlayerSettings.DebugSettings;
 #endif
+
+			AiDisclosure.Load(modEntry.Path, modEntry.Info.Repository);
 
 			_initialDisplayName = modEntry.Info.DisplayName;
 
@@ -64,19 +66,48 @@ namespace CourseMod {
 
 		private static bool OnToggle(UnityModManager.ModEntry _, bool value) {
 			if (value) {
-				Harmony.PatchAll();
+				ApplyPatches();
 				ModEntry.Info.DisplayName += " <b>(Ctrl + Shift + , (Comma))</b>";
 			} else {
-				Harmony.UnpatchAll();
+				Harmony.UnpatchAll(Harmony.Id);
 				ModEntry.Info.DisplayName = _initialDisplayName;
 			}
 
 			return true;
 		}
 
-#if DEBUG
+		// Patches class by class, unlike PatchAll, so one patch that no longer applies (e.g. after a game update) is
+		// logged and skipped instead of stopping every patch after it.
+		private static void ApplyPatches() {
+			var failed = 0;
+
+			foreach (var type in AccessTools.GetTypesFromAssembly(typeof(Entry).Assembly)) {
+				try {
+					Harmony.CreateClassProcessor(type).Patch();
+				} catch (Exception e) {
+					failed++;
+					LogTools.Error($"Patch {type.FullName} failed to apply; the feature it covers won't work");
+					LogTools.Exception(e);
+				}
+			}
+
+			if (failed > 0)
+				LogTools.Error($"{failed} patch class(es) failed to apply");
+			else
+				LogTools.Log("All patches applied");
+		}
 
 		private static void OnSettingsGUI(UnityModManager.ModEntry _) {
+			AiDisclosure.DrawGUI();
+#if DEBUG
+			GUILayout.Space(12);
+			DrawDebugGUI();
+#endif
+		}
+
+#if DEBUG
+
+		private static void DrawDebugGUI() {
 			using (new GUILayout.HorizontalScope()) {
 				GUILayout.Label("Course Path");
 
@@ -106,7 +137,7 @@ namespace CourseMod {
 						LogTools.Log($"Attempting to read {coursePath}");
 
 						CourseTransitionScene.BeginCourse(new(CourseCollection.ReadSingleCourse(coursePath)));
-						
+
 						// TODO close UI altogether
 					}
 				}
@@ -122,6 +153,11 @@ namespace CourseMod {
 			using (new GUILayout.HorizontalScope()) {
 				GUILayout.Label("<b>Fast Travel</b>");
 				GUILayout.FlexibleSpace();
+
+				if (GUILayout.Button("EMERGENCY ESCAPE TO scnLevelSelect")) {
+					DOTween.KillAll();
+					SceneManager.LoadScene(GCNS.sceneLevelSelect);
+				}
 
 				if (GUILayout.Button(CourseSelectScene.SCENE_NAME)) {
 					DOTween.KillAll();

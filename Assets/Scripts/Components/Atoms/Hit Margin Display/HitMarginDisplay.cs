@@ -34,8 +34,8 @@ namespace CourseMod.Components.Atoms.HitMarginDisplay {
 				ePerfect.text = count.ToString();
 
 			if (HitMarginTools.TryGetHitMarginCount(hitMargins, HitMargin.PerfectMinus, out var perfectMinusCount)
-			    && HitMarginTools.TryGetHitMarginCount(hitMargins, HitMargin.PerfectPlus, out var perfectPlusCount)
-			    && HitMarginTools.TryGetHitMarginCount(hitMargins, HitMargin.XPerfect, out var xPerfectCount))
+				&& HitMarginTools.TryGetHitMarginCount(hitMargins, HitMargin.PerfectPlus, out var perfectPlusCount)
+				&& HitMarginTools.TryGetHitMarginCount(hitMargins, HitMargin.XPerfect, out var xPerfectCount))
 				UpdatePerfectsDisplay(perfectMinusCount, xPerfectCount, perfectPlusCount);
 
 			if (HitMarginTools.TryGetHitMarginCount(hitMargins, HitMargin.LatePerfect, out count))

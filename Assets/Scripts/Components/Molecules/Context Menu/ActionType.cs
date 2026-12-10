@@ -1,4 +1,4 @@
-﻿//Resharper disable CheckNamespace
+//Resharper disable CheckNamespace
 
 namespace CourseMod.Components.Molecules.ContextMenu {
 	public static class ActionType {

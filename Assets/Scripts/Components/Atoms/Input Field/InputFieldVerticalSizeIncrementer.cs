@@ -40,7 +40,8 @@ namespace CourseMod.Components.Atoms.InputField {
 				: _field.textComponent;
 
 			if (targetGraphic is TMP_Text text)
-				text.enableWordWrapping = true;
+				text.textWrappingMode = TextWrappingModes.Normal;
+
 			Task.Yield().GetAwaiter().OnCompleted(() => {
 				try {
 					var height = Mathf.RoundToInt(
@@ -51,7 +52,7 @@ namespace CourseMod.Components.Atoms.InputField {
 					else _previousText = value;
 					_layout.preferredHeight = Mathf.Max(desiredHeightPerLine, height);
 				} catch (Exception e) {
-					LogTools.LogException("Error on FieldValueChanged", e);
+					LogTools.Exception(e);
 				}
 			});
 		}
