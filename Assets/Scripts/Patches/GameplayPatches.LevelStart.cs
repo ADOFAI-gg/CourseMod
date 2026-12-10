@@ -76,6 +76,21 @@ namespace CourseMod.Patches {
 
 		[HarmonyPatch(typeof(scnGame), "Awake")]
 		private static class PreventDefaultLevel {
+			// With no level to load, Awake's failsafe picks one from the save: it looks up Persistence.savedCurrentLevel
+			// in WorldData.dict, which throws for a save whose world isn't there (e.g. "0"). Awake then stops before it
+			// sets levelData, and loading the course's level throws on it. Giving the game a level skips the failsafe;
+			// LoadLevel sets the level to play, and SkipVanillaLevelLoad stops the game from loading this one.
+			private static void Prefix() {
+				var session = Session;
+				if (session == null) return;
+
+				var levels = session.Player.Course.Levels;
+				if (levels.Count == 0) return;
+
+				GCS.customLevelPaths = new[] { levels[0].AbsoluteFilePath };
+				GCS.customLevelIndex = 0;
+			}
+
 			// scnGame.Awake sets GCS.internalLevelName to a default level, which the game then loads instead of ours
 			private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
 				TranspilerTools.RemoveStaticStores(instructions,

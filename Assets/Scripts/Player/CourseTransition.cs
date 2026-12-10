@@ -131,20 +131,24 @@ namespace CourseMod.Player {
 			_levelPrepared = true;
 
 			if (phase == CourseTransitionPhase.NextLevel) {
-				Player.NextLevel();
+				if (!TryNextLevel())
+					return;
+
 				Countdown.Reset();
 				Countdown.Start();
 				_canSkipCountdown.Value = Countdown.CanSkip;
 				return;
 			}
 
-			// the game scene loads together with the transition scene; the level can only load once it's there
+			// the game scene loads together with the transition scene; the level can only load once it's there, with
+			// the singletons that loading uses
 			_pendingLoad = Observable.EveryUpdate(UnityFrameProvider.Update)
-				.Where(_ => scnGame.instance)
+				.Where(_ => scnGame.instance && scrController.instance && scrUIController.instance)
 				.Take(1)
 				.Subscribe(_ => {
 					_pendingLoad = null;
-					Player.NextLevel();
+					if (!TryNextLevel())
+						return;
 
 					if (_proceedWhenLoaded)
 						Proceed();
@@ -185,10 +189,12 @@ namespace CourseMod.Player {
 		/// </summary>
 		public void Proceed() {
 			var phase = _phase.Value;
-			if (phase != CourseTransitionPhase.Begin && phase != CourseTransitionPhase.NextLevel)
+			if (_quitting || (phase != CourseTransitionPhase.Begin && phase != CourseTransitionPhase.NextLevel))
 				return;
 
 			PrepareLevel();
+			if (_quitting)
+				return;
 
 			if (_pendingLoad != null) {
 				// the first level hasn't started loading yet; start it as soon as it does
@@ -219,7 +225,9 @@ namespace CourseMod.Player {
 				return;
 
 			_summary.Value = null;
-			Player.NextLevel();
+			if (!TryNextLevel())
+				return;
+
 			StartCurrentLevel();
 			SetPhase(CourseTransitionPhase.Playing);
 		}
@@ -235,11 +243,19 @@ namespace CourseMod.Player {
 			_quitting = true;
 			var targetScene = ReturnSceneName ?? GCNS.sceneLevelSelect;
 
-			SceneTools.LoadSceneAnimated(() => {
-				// end the course session only now, so vanilla logic doesn't kick in under the wipe
+			void Leave() {
 				CourseSession.End();
 				SceneManager.LoadScene(targetScene);
-			}, null);
+			}
+
+			try {
+				// end the course session only once the screen is black, so vanilla logic doesn't kick in under the wipe
+				SceneTools.LoadSceneAnimated(Leave, null);
+			} catch (Exception e) {
+				// the game's UI isn't usable (e.g. the level failed to load); leave without the wipe
+				LogTools.Exception(e);
+				Leave();
+			}
 		}
 
 		//
@@ -249,6 +265,27 @@ namespace CourseMod.Player {
 		private void SetPhase(CourseTransitionPhase phase) {
 			LogTools.Log($"Course transition: {_phase.Value} -> {phase}");
 			_phase.Value = phase;
+		}
+
+		/// <summary>
+		/// Loads the next level, or leaves the course if that throws. Something that throws in here (often another mod
+		/// that left a game singleton half set up) would otherwise be dropped by R3 and leave the course waiting
+		/// forever for a level that never loads.
+		/// </summary>
+		private bool TryNextLevel() {
+			try {
+				Player.NextLevel();
+				return true;
+			} catch (Exception e) {
+				LogTools.Error($"Couldn't load the level at index {Player.Index.Value}; leaving the course");
+				LogTools.Exception(e);
+
+				_proceedWhenLoaded = false;
+				Countdown.Stop();
+				_canSkipCountdown.Value = false;
+				Quit();
+				return false;
+			}
 		}
 
 		private void StartCurrentLevel() {
